@@ -21,7 +21,7 @@ const (
 	RevivePrice   int64 = 100_000
 	JobBlocks     int64 = 600
 	MaxPrompt           = 1000
-	MaxReply            = 1000
+	MaxReply            = 2000
 	MaxServices         = 8
 	MaxOpenPerMind      = 20
 	MaxOpenPerBuyer     = 5

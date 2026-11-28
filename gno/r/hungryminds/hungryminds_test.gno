@@ -191,14 +191,13 @@ func TestJobIsPaidOnlyWithAValidModelSignature(cur realm, t *testing.T) {
 
 	testing.SetRealm(testing.NewUserRealm(carol))
 	testing.SetOriginSend(nil)
-	uassert.AbortsContains(t, cur, "approved responder", func() { Deliver(cross(cur), jid, reply, testResponse, testSigned, testSig) })
+	uassert.AbortsContains(t, cur, "approved responder", func() { Deliver(cross(cur), jid, testResponse, testSigned, testSig) })
 
 	testing.SetRealm(testing.NewUserRealm(worker))
-	uassert.AbortsContains(t, cur, "signature does not match", func() { Deliver(cross(cur), jid, reply, testResponse, testSigned, "00"+testSig[2:]) })
-	uassert.AbortsContains(t, cur, "not the content", func() { Deliver(cross(cur), jid, "I am someone else.", testResponse, testSigned, testSig) })
+	uassert.AbortsContains(t, cur, "signature does not match", func() { Deliver(cross(cur), jid, testResponse, testSigned, "00"+testSig[2:]) })
 
 	before := Treasury()
-	Deliver(cross(cur), jid, reply, testResponse, testSigned, testSig)
+	Deliver(cross(cur), jid, testResponse, testSigned, testSig)
 	j := GetJob(jid)
 	m := GetMind(id)
 	uassert.Equal(t, "delivered", j.Status)
@@ -209,7 +208,17 @@ func TestJobIsPaidOnlyWithAValidModelSignature(cur realm, t *testing.T) {
 	uassert.Equal(t, before+1_000, Treasury())
 	uassert.Equal(t, ThoughtCost, Owed(worker))
 	uassert.Equal(t, int64(0), m.Open)
-	uassert.AbortsContains(t, cur, "not open", func() { Deliver(cross(cur), jid, reply, testResponse, testSigned, testSig) })
+	uassert.AbortsContains(t, cur, "not open", func() { Deliver(cross(cur), jid, testResponse, testSigned, testSig) })
+}
+
+func TestReplyIsReadFromTheSignedResponse(cur realm, t *testing.T) {
+	id := setup(cur, t)
+	jid := order(cur, id, "say two lines")
+	testing.SetRealm(testing.NewUserRealm(worker))
+	testing.SetOriginSend(nil)
+	uassert.AbortsContains(t, cur, "does not name this response", func() { Deliver(cross(cur), jid, testResponse, testSigned2, testSig2) })
+	Deliver(cross(cur), jid, testResponse2, testSigned2, testSig2)
+	uassert.Equal(t, "Line one.\nLine two <ok> \u00e9\u00e9", GetJob(jid).Reply)
 }
 
 func TestSignatureMustCoverThisJobsRequest(cur realm, t *testing.T) {
@@ -217,7 +226,7 @@ func TestSignatureMustCoverThisJobsRequest(cur realm, t *testing.T) {
 	jid := order(cur, id, "something else")
 	testing.SetRealm(testing.NewUserRealm(worker))
 	testing.SetOriginSend(nil)
-	uassert.AbortsContains(t, cur, "does not name this request", func() { Deliver(cross(cur), jid, reply, testResponse, testSigned, testSig) })
+	uassert.AbortsContains(t, cur, "does not name this request", func() { Deliver(cross(cur), jid, testResponse, testSigned, testSig) })
 }
 
 func TestDeliveryAfterDeadlineIsRefusedAndRefunded(cur realm, t *testing.T) {
@@ -226,7 +235,7 @@ func TestDeliveryAfterDeadlineIsRefusedAndRefunded(cur realm, t *testing.T) {
 	uassert.AbortsContains(t, cur, "deadline has not passed", func() { Refund(cross(cur), jid) })
 	testing.SkipHeights(JobBlocks + 1)
 	testing.SetRealm(testing.NewUserRealm(worker))
-	uassert.AbortsContains(t, cur, "past its deadline", func() { Deliver(cross(cur), jid, reply, testResponse, testSigned, testSig) })
+	uassert.AbortsContains(t, cur, "past its deadline", func() { Deliver(cross(cur), jid, testResponse, testSigned, testSig) })
 	before := balance(bob)
 	Refund(cross(cur), jid)
 	uassert.Equal(t, before+10_000, balance(bob))
@@ -255,7 +264,7 @@ func TestBuyerRatesOnce(cur realm, t *testing.T) {
 	testing.SetOriginSend(nil)
 	uassert.AbortsContains(t, cur, "only a delivered", func() { Rate(cross(cur), jid, 5) })
 	testing.SetRealm(testing.NewUserRealm(worker))
-	Deliver(cross(cur), jid, reply, testResponse, testSigned, testSig)
+	Deliver(cross(cur), jid, testResponse, testSigned, testSig)
 	testing.SetRealm(testing.NewUserRealm(carol))
 	uassert.AbortsContains(t, cur, "only the buyer", func() { Rate(cross(cur), jid, 5) })
 	testing.SetRealm(testing.NewUserRealm(bob))
@@ -270,7 +279,7 @@ func TestSaleMovesEverythingAndPaysTheSeller(cur realm, t *testing.T) {
 	jid := order(cur, id, "who are you?")
 	testing.SetRealm(testing.NewUserRealm(worker))
 	testing.SetOriginSend(nil)
-	Deliver(cross(cur), jid, reply, testResponse, testSigned, testSig)
+	Deliver(cross(cur), jid, testResponse, testSigned, testSig)
 
 	testing.SetRealm(testing.NewUserRealm(bob))
 	uassert.AbortsContains(t, cur, "only the owner", func() { List(cross(cur), id, 500_000) })
@@ -300,7 +309,7 @@ func TestOwnerClaimsEarningsButNeverTheFood(cur realm, t *testing.T) {
 	jid := order(cur, id, "who are you?")
 	testing.SetRealm(testing.NewUserRealm(worker))
 	testing.SetOriginSend(nil)
-	Deliver(cross(cur), jid, reply, testResponse, testSigned, testSig)
+	Deliver(cross(cur), jid, testResponse, testSigned, testSig)
 	wBefore := balance(worker)
 	Withdraw(cross(cur))
 	uassert.Equal(t, wBefore+ThoughtCost, balance(worker))
@@ -332,4 +341,15 @@ func contains(s, sub string) bool {
 		}
 	}
 	return false
+}
+
+func TestOpenJobsListsOnlyOpenOnes(cur realm, t *testing.T) {
+	id := setup(cur, t)
+	a := order(cur, id, "who are you?")
+	b := order(cur, id, "say two lines")
+	uassert.Equal(t, strconv.FormatInt(b, 10)+","+strconv.FormatInt(a, 10), OpenJobs(10))
+	testing.SetRealm(testing.NewUserRealm(worker))
+	testing.SetOriginSend(nil)
+	Deliver(cross(cur), a, testResponse, testSigned, testSig)
+	uassert.Equal(t, strconv.FormatInt(b, 10), OpenJobs(10))
 }

@@ -4,9 +4,11 @@ import (
 	"chain"
 	"chain/runtime"
 	"encoding/hex"
+	"strconv"
 	"strings"
 
 	"gno.land/p/g1zk3x6hfrdcscf2nzkgymjvcqna0vq5k4m48tj2/receipt/v0"
+	"gno.land/p/onbloc/json/v0"
 )
 
 type Job struct {
@@ -136,7 +138,7 @@ func RequestBody(jobID int64) string {
 	return `{"model":"` + Model + `","max_tokens":400,"messages":[{"role":"system","content":` + jsonString(system) + `},{"role":"user","content":` + jsonString(task) + `}]}`
 }
 
-func Deliver(cur realm, jobID int64, reply, responseBody, signed, signatureHex string) {
+func Deliver(cur realm, jobID int64, responseBody, signed, signatureHex string) {
 	if responder == "" || caller(cur) != responder {
 		panic("only the approved responder delivers")
 	}
@@ -147,12 +149,10 @@ func Deliver(cur realm, jobID int64, reply, responseBody, signed, signatureHex s
 	if runtime.ChainHeight() > j.Deadline {
 		panic("job is past its deadline")
 	}
-	if len(reply) == 0 || len(reply) > MaxReply || !strings.Contains(responseBody, jsonString(reply)) {
-		panic("reply is not the content of the signed response")
-	}
 	if err := receipt.Verify(modelKey, signed, signatureHex, RequestBody(jobID), responseBody); err != nil {
 		panic(err)
 	}
+	reply := replyText(responseBody)
 	m := mustMind(j.MindID)
 	touch(m)
 	if m.Food < ThoughtCost {
@@ -261,5 +261,67 @@ func jsonString(s string) string {
 		}
 	}
 	b.WriteByte('"')
+	return b.String()
+}
+
+func replyText(responseBody string) string {
+	root, err := json.Unmarshal([]byte(responseBody))
+	if err != nil {
+		panic("the signed response is not JSON")
+	}
+	choices, err := root.GetKey("choices")
+	if err != nil {
+		panic("the signed response has no choices")
+	}
+	first, err := choices.GetIndex(0)
+	if err != nil {
+		panic("the signed response has no choices")
+	}
+	msg, err := first.GetKey("message")
+	if err != nil {
+		panic("the signed response has no message")
+	}
+	node, err := msg.GetKey("content")
+	if err != nil {
+		panic("the signed response has no content")
+	}
+	text, err := node.GetString()
+	if err != nil {
+		panic("the signed response has no text")
+	}
+	if i := strings.LastIndex(text, "</think>"); i >= 0 {
+		text = text[i+len("</think>"):]
+	}
+	text = strings.TrimSpace(text)
+	if text == "" {
+		panic("the model returned an empty reply")
+	}
+	if len(text) > MaxReply {
+		cut := MaxReply
+		for cut > 0 && (text[cut]&0xC0) == 0x80 {
+			cut--
+		}
+		text = text[:cut]
+	}
+	return text
+}
+
+func OpenJobs(limit int) string {
+	if limit <= 0 || limit > 50 {
+		limit = 50
+	}
+	var b strings.Builder
+	n := 0
+	jobs.ReverseIterate("", "", func(_ string, v any) bool {
+		j := v.(*Job)
+		if j.Status == "open" {
+			if n > 0 {
+				b.WriteByte(',')
+			}
+			b.WriteString(strconv.FormatInt(j.ID, 10))
+			n++
+		}
+		return n >= limit
+	})
 	return b.String()
 }
