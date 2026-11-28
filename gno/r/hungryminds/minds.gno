@@ -1,4 +1,4 @@
-package minds
+package hungryminds
 
 import (
 	"chain"
@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"gno.land/p/hungryminds/receipt/v0"
+	"gno.land/p/g1zk3x6hfrdcscf2nzkgymjvcqna0vq5k4m48tj2/receipt/v0"
 	"gno.land/p/nt/avl/v0"
 	"gno.land/p/nt/grc721/v0"
 	"gno.land/p/nt/seqid/v0"

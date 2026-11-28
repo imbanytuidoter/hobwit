@@ -1,4 +1,4 @@
-package minds
+package hungryminds
 
 import (
 	"chain"
@@ -17,7 +17,7 @@ const testSigned = "{\"event_log\":[{\"body_hash\":\"sha256:446570e8bddd6a45c95e
 const testSig = "7ccbfb209853cd3e685c24859b7a6207ee0b575e5e9a528b1103dc88a22942eb54442c53cd809e77da3de02635e841e8e9e55dd53d444cbf856faab480d1260b"
 
 var (
-	pkgAddr = chain.PackageAddress("gno.land/r/hungryminds/minds/v0")
+	pkgAddr = chain.PackageAddress("gno.land/r/g1zk3x6hfrdcscf2nzkgymjvcqna0vq5k4m48tj2/hungryminds/v0")
 	alice   = testutils.TestAddress("alice")
 	bob     = testutils.TestAddress("bob")
 	carol   = testutils.TestAddress("carol")
