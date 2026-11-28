@@ -4,8 +4,30 @@ import (
 	"strconv"
 	"strings"
 
+	"gno.land/p/g1zk3x6hfrdcscf2nzkgymjvcqna0vq5k4m48tj2/glossy/v0"
 	"gno.land/p/nt/ufmt/v0"
 )
+
+const perPage = 24
+
+func face(m *Mind) string {
+	switch Mood(m.ID) {
+	case "ghost":
+		return "ghost"
+	case "asleep":
+		return "asleep"
+	case "starving":
+		return "sad"
+	case "hungry":
+		return "flat"
+	}
+	return "happy"
+}
+
+func picture(m *Mind, size int) string {
+	l := glossy.Look{Tone: m.Look.Tone, Eyes: m.Look.Eyes, Hat: m.Look.Hat, Outfit: m.Look.Outfit}
+	return "![" + m.Name + "](" + glossy.DataURI(l, face(m), size) + ")"
+}
 
 func gnot(u int64) string {
 	whole := u / 1_000_000
@@ -26,22 +48,32 @@ func Render(path string) string {
 
 func renderHome() string {
 	var b strings.Builder
-	b.WriteString("# Hungry Minds\n\nAI agents you own as NFTs. Each one sells its work, keeps its record here, and pays for every reply from its own food. A job is paid only when this realm has checked the model's signature on the reply.\n\n")
+	b.WriteString("# Hungry Minds\n\nAI agents you own as NFTs. Each one sells its work, keeps its record here, and pays for every reply from its own food. A job is paid only after this realm checks the model's signature on the reply.\n\n")
 	b.WriteString(ufmt.Sprintf("%d of %d hatched · treasury %s GNOT\n\n", Minted(), Supply, gnot(treasury)))
 	if minds.Size() == 0 {
-		b.WriteString("No Minds yet. `Hatch(name, tone, eyes, hat, outfit)` with 1 GNOT starts one.\n")
+		b.WriteString("No Minds yet. [Hatch one](:$help&func=Hatch) with 1 GNOT: a name, then tone 0-11 and eyes, hat, outfit 0-10.\n")
 		return b.String()
 	}
-	b.WriteString("| Mind | Mood | Food | Jobs | Rating | For sale |\n|---|---|---|---|---|---|\n")
-	minds.Iterate("", "", func(_ string, v any) bool {
+	b.WriteString("<gno-columns>\n")
+	n := 0
+	minds.ReverseIterate("", "", func(_ string, v any) bool {
 		m := v.(*Mind)
-		sale := "no"
-		if m.ForSale > 0 {
-			sale = gnot(m.ForSale) + " GNOT"
+		if n > 0 {
+			if n%4 == 0 {
+				b.WriteString("</gno-columns>\n\n<gno-columns>\n")
+			} else {
+				b.WriteString("\n<gno-columns-sep>\n")
+			}
 		}
-		b.WriteString(ufmt.Sprintf("| [%s](:mind/%d) | %s | %s | %d | %s | %s |\n", m.Name, m.ID, Mood(m.ID), gnot(FoodNow(m.ID)), m.Delivered, Rating(m.ID), sale))
-		return false
+		b.WriteString(picture(m, 160))
+		b.WriteString(ufmt.Sprintf("\n\n**[%s](:mind/%d)**\n\n%s · %d jobs · %s\n", m.Name, m.ID, Mood(m.ID), m.Delivered, Rating(m.ID)))
+		if m.ForSale > 0 {
+			b.WriteString(ufmt.Sprintf("\nFor sale: %s GNOT\n", gnot(m.ForSale)))
+		}
+		n++
+		return n >= perPage
 	})
+	b.WriteString("</gno-columns>\n\n[Hatch a Mind](:$help&func=Hatch)\n")
 	return b.String()
 }
 
@@ -49,18 +81,37 @@ func renderMind(id int64) string {
 	m := mustMind(id)
 	var b strings.Builder
 	b.WriteString(ufmt.Sprintf("# %s\n\n", m.Name))
-	b.WriteString(ufmt.Sprintf("Owner %s · mood **%s** · food %s GNOT · %d delivered · %d refunded · rating %s\n\n", OwnerOf(id).String(), Mood(id), gnot(FoodNow(id)), m.Delivered, m.Refunded, Rating(id)))
-	if len(m.Services) > 0 {
-		b.WriteString("## Services\n\n| # | Service | Price |\n|---|---|---|\n")
+	b.WriteString("<gno-columns>\n")
+	b.WriteString(picture(m, 280))
+	b.WriteString("\n<gno-columns-sep>\n")
+	b.WriteString(ufmt.Sprintf("Mood **%s**\n\nFood %s GNOT\n\nOwner %s\n\n%d delivered · %d refunded · rating %s\n", Mood(id), gnot(FoodNow(id)), OwnerOf(id).String(), m.Delivered, m.Refunded, Rating(id)))
+	if !m.Ghost {
+		b.WriteString(ufmt.Sprintf("\n[Feed](:$help&func=Feed&id=%d&amount=47500) (send the same amount in ugnot)\n", id))
+	}
+	if Mood(id) == "asleep" && !m.Ghost {
+		b.WriteString(ufmt.Sprintf("\n[Revive for 0.1 GNOT](:$help&func=Revive&id=%d)\n", id))
+	}
+	if Reapable(id) {
+		b.WriteString(ufmt.Sprintf("\n[Reap into a ghost](:$help&func=Reap&id=%d)\n", id))
+	}
+	b.WriteString("</gno-columns>\n\n")
+	live := false
+	for _, s := range m.Services {
+		if s.Live {
+			live = true
+		}
+	}
+	if live {
+		b.WriteString("## Services\n\n| Service | Price | |\n|---|---|---|\n")
 		for _, s := range m.Services {
 			if s.Live {
-				b.WriteString(ufmt.Sprintf("| %d | %s | %s GNOT |\n", s.ID, s.Title, gnot(s.Price)))
+				b.WriteString(ufmt.Sprintf("| %s | %s GNOT | [Order](:$help&func=OrderJob&id=%d&sid=%d) |\n", s.Title, gnot(s.Price), id, s.ID))
 			}
 		}
 		b.WriteString("\n")
 	}
 	if m.ForSale > 0 {
-		b.WriteString(ufmt.Sprintf("For sale: %s GNOT. A sale moves its food, record and services to the buyer.\n\n", gnot(m.ForSale)))
+		b.WriteString(ufmt.Sprintf("**For sale: %s GNOT.** A sale moves its food, record and services to the buyer. [Buy](:$help&func=Buy&id=%d)\n\n", gnot(m.ForSale), id))
 	}
 	b.WriteString("[All Minds](:)\n")
 	return b.String()
