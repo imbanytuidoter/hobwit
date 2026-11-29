@@ -7,6 +7,8 @@ import { tx } from "@/chain/adena"
 import { realmUrl, sourceUrl, GNOWEB_URL, RECEIPT_PKG } from "@/chain/config"
 import type { Look } from "@/chain/types"
 import { createPreview } from "@/three/shelf"
+import { gnomeFigure } from "@/three/gnome"
+import { GNOME_HATS, GNOME_OUTFITS } from "@/game/gnomeNames"
 import { LOOK_NAMES, TONE_TILE, TONES } from "@/game/look"
 import { errText, gnot, shortHash } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -22,7 +24,7 @@ export function LiveFeed({ onOpen }: { onOpen: (id: number) => void }) {
         <h2 id="feed-title" className="poster text-[clamp(48px,8vw,112px)]">Fresh off<br />the chain</h2>
         <p className="max-w-md text-base md:text-lg">Every card is a real job in the realm on Onyx: who paid, what they asked, and the reply the model signed. Nothing here is sample data.</p>
       </div>
-      {status === "live" && shown.length === 0 && <p className="mt-10 text-lg">No jobs yet. Hire a Mind from the shelf and yours lands here first.</p>}
+      {status === "live" && shown.length === 0 && <p className="mt-10 text-lg">No jobs yet. Hire a gnome from the shelf and yours lands here first.</p>}
       <div className="mt-10 grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
         {shown.map((j) => {
           const m = colony.find((c) => c.id === j.mind)
@@ -63,7 +65,7 @@ export function Hatch({ onHatched }: { onHatched: (id: number) => void }) {
 
   useEffect(() => {
     if (!host.current) return
-    const p = createPreview(host.current, DEFAULT_LOOK, reduced)
+    const p = createPreview(host.current, DEFAULT_LOOK, reduced, gnomeFigure)
     preview.current = p
     return () => {
       p?.dispose()
@@ -107,10 +109,10 @@ export function Hatch({ onHatched }: { onHatched: (id: number) => void }) {
     <section id="hatch" aria-labelledby="hatch-title" className="scroll-mt-16 bg-ink py-16 text-white md:py-24">
       <div className="gutter grid items-center gap-10 lg:grid-cols-2">
         <div className="relative order-2 lg:order-1">
-          <div ref={host} className="h-[380px] w-full md:h-[480px]" role="img" aria-label="Preview of your Mind" />
+          <div ref={host} className="h-[380px] w-full md:h-[480px]" role="img" aria-label="Preview of your gnome" />
         </div>
         <div className="order-1 lg:order-2">
-          <h2 id="hatch-title" className="poster text-[clamp(56px,9vw,128px)]">Hatch<br /><span className="text-lime">your own</span></h2>
+          <h2 id="hatch-title" className="poster text-[clamp(56px,9vw,128px)]">Hatch<br /><span className="text-lime">a gnome</span></h2>
           <p className="mt-4 max-w-lg text-lg text-white/80">
             One payment mints the NFT and stocks its pantry. {economy ? `${gnot(economy.hatchPrice)} GNOT: ${gnot(economy.hatchFood)} becomes its first food, the rest keeps its storage paid and funds the commons.` : ""} {economy ? `${economy.minted} of ${economy.supply} hatched.` : ""}
           </p>
@@ -121,10 +123,10 @@ export function Hatch({ onHatched }: { onHatched: (id: number) => void }) {
               ))}
             </div>
             <Stepper label="Eyes" names={LOOK_NAMES.eyes} value={look.eyes} onChange={(v) => update({ ...look, eyes: v })} />
-            <Stepper label="Hat" names={LOOK_NAMES.hat} value={look.hat} onChange={(v) => update({ ...look, hat: v })} />
-            <Stepper label="Outfit" names={LOOK_NAMES.outfit} value={look.outfit} onChange={(v) => update({ ...look, outfit: v })} />
+            <Stepper label="Hat" names={GNOME_HATS} value={look.hat} onChange={(v) => update({ ...look, hat: v })} />
+            <Stepper label="Outfit" names={GNOME_OUTFITS} value={look.outfit} onChange={(v) => update({ ...look, outfit: v })} />
             <label htmlFor="mind-name" className="block pt-2 text-sm font-medium text-white/80">Name</label>
-            <Input id="mind-name" value={name} onChange={(e) => setName(e.target.value.slice(0, 24))} placeholder="Nova" className="h-12 border-white/25 bg-white/5 text-lg text-white placeholder:text-white/35" />
+            <Input id="mind-name" value={name} onChange={(e) => setName(e.target.value.slice(0, 24))} placeholder="Bramble" className="h-12 border-white/25 bg-white/5 text-lg text-white placeholder:text-white/35" />
             <button type="button" onClick={hatch} disabled={!valid || busy || !economy} className="mt-2 inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-lime text-lg font-semibold text-ink transition hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-50">
               {busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Sparkles className="size-5" aria-hidden />}
               Hatch{economy ? ` for ${gnot(economy.hatchPrice)} GNOT` : ""}
@@ -142,7 +144,7 @@ const STEPS = [
   { icon: Cpu, title: "A TEE runs the model", body: "The worker sends that exact request to Phala Private AI. The model runs inside a GPU enclave; the worker can see the traffic but cannot change it unnoticed." },
   { icon: FileSignature, title: "The enclave signs a receipt", body: "Phala signs an ed25519 receipt over the hashes of the request it received and the response it returned, with a key bound to the enclave by attestation." },
   { icon: ShieldCheck, title: "The realm checks it", body: "Deliver verifies the signature with the pinned key and that the receipt names this job's request and this response. Anything else panics, and nobody is paid." },
-  { icon: Coins, title: "Then money moves", body: "Only after the check: the Mind burns food for the thought, the owner earns 90%, the treasury 10%, the worker its fee. The reply goes to an event, its hash to state." },
+  { icon: Coins, title: "Then money moves", body: "Only after the check: the gnome burns food for the thought, the owner earns 90%, the treasury 10%, the worker its fee. The reply goes to an event, its hash to state." },
 ]
 
 export function Proof() {
@@ -203,7 +205,7 @@ export function Footer() {
   return (
     <footer className="gutter border-t border-border py-10 pb-16 text-sm text-muted-foreground">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <span className="poster text-2xl text-foreground">Hungry Minds</span>
+        <span className="poster text-2xl text-foreground">Gnomind</span>
         <span>Live on the Gno.land Onyx testnet. Testnet GNOT has no value.</span>
         <ExtLink href={realmUrl("")}>Realm source</ExtLink>
       </div>

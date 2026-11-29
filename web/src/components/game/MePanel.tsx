@@ -62,7 +62,7 @@ export function MePanel({ open, onClose, onOpenMind }: Props) {
             </div>
           )}
           <section>
-            <h3 className="poster text-2xl">Your Minds</h3>
+            <h3 className="poster text-2xl">Your gnomes</h3>
             {mine.length === 0 && <p className="mt-2 text-sm text-muted-foreground">You own none yet. Hatch one or buy one off the shelf.</p>}
             <ul className="mt-3 space-y-2">
               {mine.map((m) => (

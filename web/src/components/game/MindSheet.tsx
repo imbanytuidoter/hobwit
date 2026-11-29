@@ -92,7 +92,7 @@ function MindPanel({ id }: { id: number }) {
           <div className="min-w-0">
             <SheetTitle className="poster truncate text-4xl text-inherit">{mind.name}</SheetTitle>
             <SheetDescription className="mt-1 font-mono text-xs text-white/75">
-              Mind #{mind.id} · {mine ? "yours" : `owner ${shortAddr(mind.owner)}`}
+              Gnome #{mind.id} · {mine ? "yours" : `owner ${shortAddr(mind.owner)}`}
             </SheetDescription>
             <div className="mt-2"><MoodChip mood={mind.mood} /></div>
           </div>

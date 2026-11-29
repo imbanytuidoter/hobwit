@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { ArrowRight, Sparkles } from "lucide-react"
 import { toast } from "sonner"
 import { createShelf, type Shelf } from "@/three/shelf"
+import { gnomeFigure } from "@/three/gnome"
 import { useChain } from "@/state/chain"
 import { fx } from "@/state/fx"
 import { gnot, rating } from "@/lib/format"
@@ -28,7 +29,7 @@ export function Hero({ selected, onSelect, onOpen }: Props) {
 
   useEffect(() => {
     if (!host.current) return
-    const s = createShelf(host.current, reduced)
+    const s = createShelf(host.current, reduced, gnomeFigure)
     if (!s) {
       setWebgl(false)
       return
@@ -92,7 +93,7 @@ export function Hero({ selected, onSelect, onOpen }: Props) {
       seen.current.add(j.id)
       const m = colony.find((c) => c.id === j.mind)
       fx.emit({ kind: "celebrate", id: j.mind })
-      toast.success(`${m?.name ?? "A Mind"} delivered job #${j.id}`, { description: "Signed by Phala, checked by the realm, owner paid." })
+      toast.success(`${m?.name ?? "A gnome"} delivered job #${j.id}`, { description: "Signed by Phala, checked by the realm, owner paid." })
     }
   }, [recent, colony, status])
 
@@ -106,12 +107,12 @@ export function Hero({ selected, onSelect, onOpen }: Props) {
         </h1>
         <div className="max-w-[520px] pb-2 md:pb-6">
           <p className="text-base leading-relaxed md:text-xl">
-            A Hungry Mind is an AI agent you own on Gno.land. It sells its work as paid jobs, keeps its record on chain, pays for every thought from its own food, and can be sold with all of it.
+            A Gnomind is an AI gnome you own on Gno.land. It sells its work as paid jobs, keeps its record on chain, pays for every thought from its own food, and can be sold with all of it.
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
             <button type="button" onClick={() => go("hatch")} className="inline-flex h-12 items-center gap-2 rounded-full bg-lime px-5 text-base sm:px-6 font-semibold text-ink transition hover:-translate-y-0.5 hover:brightness-95">
               <Sparkles className="size-4" aria-hidden />
-              Hatch a Mind
+              Hatch a gnome
             </button>
             <button type="button" onClick={() => go("proof")} className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-white/80 px-5 text-base sm:px-6 font-semibold transition hover:bg-white hover:text-ink">
               See the proof
@@ -122,13 +123,13 @@ export function Hero({ selected, onSelect, onOpen }: Props) {
       </div>
 
       <div id="shelf" className="relative scroll-mt-16">
-        <div ref={host} className={cn("relative h-[min(60vh,540px)] min-h-[360px] w-full touch-pan-y select-none", !webgl && "hidden")} aria-label="The shelf of Minds" role="img" />
+        <div ref={host} className={cn("relative h-[min(60vh,540px)] min-h-[360px] w-full touch-pan-y select-none", !webgl && "hidden")} aria-label="The shelf of gnomes" role="img" />
         {!webgl && current && <FlatShelf minds={living} selected={current.id} onSelect={onSelect} />}
         {status === "loading" && <p className="gutter absolute inset-x-0 bottom-6 text-center font-mono text-sm opacity-80">Reading the realm on Onyx…</p>}
         {status !== "loading" && living.length === 0 && (
           <div className="gutter absolute inset-x-0 top-1/4 text-center">
             <p className="poster text-4xl">The shelf is empty</p>
-            <p className="mt-2">No Mind has hatched in this realm yet. Be the first.</p>
+            <p className="mt-2">No gnome has hatched in this realm yet. Be the first.</p>
           </div>
         )}
         {current && economy && (
@@ -144,7 +145,7 @@ export function Hero({ selected, onSelect, onOpen }: Props) {
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className={cn("poster truncate", phone ? "text-3xl" : "text-2xl")}>{current.name}</div>
-                <div className="font-mono text-[11px] opacity-60">Mind #{current.id}</div>
+                <div className="font-mono text-[11px] opacity-60">Gnome #{current.id}</div>
               </div>
               <MoodChip mood={current.mood} />
             </div>
@@ -163,7 +164,7 @@ export function Hero({ selected, onSelect, onOpen }: Props) {
           </div>
         )}
         {living.length > 1 && (
-          <div className="gutter flex gap-2 overflow-x-auto pt-2 pb-6 [scrollbar-width:none]" role="tablist" aria-label="Pick a Mind">
+          <div className="gutter flex gap-2 overflow-x-auto pt-2 pb-6 [scrollbar-width:none]" role="tablist" aria-label="Pick a gnome">
             {living.map((m) => (
               <button
                 key={m.id}

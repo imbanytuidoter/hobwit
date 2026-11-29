@@ -91,7 +91,9 @@ function scrap(o: THREE.Object3D) {
   })
 }
 
-export function createShelf(host: HTMLElement, reducedMotion: boolean): Shelf | null {
+export type Figure = (o: { tone: string; eyes: number; hat: number; outfit: number; mood: Mood3D }) => Mind3D
+
+export function createShelf(host: HTMLElement, reducedMotion: boolean, figure: Figure = (o) => HM.createMind(o)): Shelf | null {
   const stage: Stage | null = HM.createStage(host, { fov: 28, position: [0, 3, 14], target: [0, 0.95, 0], reducedMotion })
   if (!stage) return null
   const s = stage
@@ -216,7 +218,7 @@ export function createShelf(host: HTMLElement, reducedMotion: boolean): Shelf | 
         if (!u) {
           const group = new THREE.Group()
           const lift = new THREE.Group()
-          const mind = HM.createMind({ ...look3d(m.look), mood: mood3d(m.mood) })
+          const mind = figure({ ...look3d(m.look), mood: mood3d(m.mood) })
           lift.add(mind.group)
           const base = pedestal(PEDESTAL, COLORS[i % 2])
           group.add(lift, base)
@@ -313,11 +315,11 @@ export function createShelf(host: HTMLElement, reducedMotion: boolean): Shelf | 
   }
 }
 
-export function createPreview(host: HTMLElement, look: Look, reducedMotion: boolean) {
+export function createPreview(host: HTMLElement, look: Look, reducedMotion: boolean, figure: Figure = (o) => HM.createMind(o)) {
   const stage = HM.createStage(host, { fov: 26, position: [0, 2.4, 9], target: [0, 1.05, 0], reducedMotion })
   if (!stage) return null
   const s = stage
-  const mind = HM.createMind({ ...look3d(look), mood: "happy" })
+  const mind = figure({ ...look3d(look), mood: "happy" })
   const base = pedestal(1.2, "#c8f751")
   s.scene.add(mind.group, base)
   let spin = 0

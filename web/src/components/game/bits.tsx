@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { ExternalLink, ShieldCheck } from "lucide-react"
-import GlossyMind from "./GlossyMind"
-import { TONES } from "@/game/look"
+import GnomeAvatar from "./GnomeAvatar"
 import type { Look, MoodName } from "@/chain/types"
 import { cn } from "@/lib/utils"
 import { moodLabel } from "@/lib/format"
@@ -18,7 +17,7 @@ const MOOD_2D: Record<MoodName, "happy" | "flat" | "sad" | "asleep" | "ghost"> =
 export function Avatar({ look, mood = "content", className }: { look: Look; mood?: MoodName; className?: string }) {
   return (
     <span className={cn("inline-block shrink-0", className)}>
-      <GlossyMind tone={TONES[look.tone] ?? "pink"} eyes={look.eyes} hat={look.hat} outfit={look.outfit} mood={MOOD_2D[mood]} antenna={false} />
+      <GnomeAvatar tone={look.tone} eyes={look.eyes} hat={look.hat} outfit={look.outfit} mood={MOOD_2D[mood]} />
     </span>
   )
 }
