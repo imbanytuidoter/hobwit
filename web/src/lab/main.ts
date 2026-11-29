@@ -24,7 +24,7 @@ const root = document.getElementById("lab")!
 root.innerHTML = `
 <main class="min-h-screen bg-[var(--hero)] text-white">
   <header class="gutter flex flex-wrap items-center gap-3 py-4">
-    <span class="poster text-3xl">Gnomind</span>
+    <span class="poster text-3xl">Mindling</span>
     <span class="rounded-full border border-white/30 px-3 py-1 font-mono text-xs">gnome lab · sample figures, not chain data</span>
     <nav class="ml-auto flex flex-wrap gap-2" aria-label="Scene" data-styles></nav>
   </header>

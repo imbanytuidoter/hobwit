@@ -90,7 +90,7 @@ var (
 
 func init(cur realm) {
 	admin = unsafe.OriginCaller()
-	nft, ledger = grc721.NewToken("Gnomind", "GNOME", 0, cur)
+	nft, ledger = grc721.NewToken("Mindling", "MIND", 0, cur)
 }
 
 func now() int64 { return time.Now().Unix() }

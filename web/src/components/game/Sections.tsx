@@ -205,7 +205,7 @@ export function Footer() {
   return (
     <footer className="gutter border-t border-border py-10 pb-16 text-sm text-muted-foreground">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <span className="poster text-2xl text-foreground">Gnomind</span>
+        <span className="poster text-2xl text-foreground">Mindling</span>
         <span>Live on the Gno.land Onyx testnet. Testnet GNOT has no value.</span>
         <ExtLink href={realmUrl("")}>Realm source</ExtLink>
       </div>
