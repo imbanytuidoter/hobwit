@@ -65,7 +65,8 @@ export function loadFelt(): Promise<void> {
         const geometry = dequantize(m)
         geometry.computeBoundingBox()
         const box = geometry.boundingBox!
-        const map = (m.material as THREE.MeshStandardMaterial).map!
+        const map = (m.material as THREE.MeshStandardMaterial).map
+        if (!map) return reject(new Error("model texture did not load"))
         map.anisotropy = 4
         const ref = createGnome({ tone: "pink", eyes: 0, hat: 0, outfit: 0, mood: "happy", seed: 1, shadow: false })
         const refHeight = new THREE.Box3().setFromObject(ref.group).getSize(new THREE.Vector3()).y
