@@ -9,11 +9,11 @@ import "./index.css"
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <ThemeProvider>
+    <ThemeProvider forced="dark">
       <TooltipProvider>
         <ChainProvider>
           <App />
-          <Toaster position="bottom-center" richColors />
+          <Toaster position="top-center" offset={76} richColors />
         </ChainProvider>
       </TooltipProvider>
     </ThemeProvider>

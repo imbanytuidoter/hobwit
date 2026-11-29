@@ -14,15 +14,16 @@ import { errText, gnot, rating, shortAddr, toUgnot } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { Avatar, FoodBar, MoodChip, Stat, useMedia } from "./bits"
 import { JobCard } from "./JobCard"
+import type { SheetTab } from "./Hero"
 
-type Props = { id: number | null; onClose: () => void }
+type Props = { id: number | null; tab?: SheetTab; onClose: () => void }
 
-export function MindSheet({ id, onClose }: Props) {
+export function MindSheet({ id, tab, onClose }: Props) {
   const phone = useMedia("(max-width: 640px)")
   return (
     <Sheet open={id !== null} onOpenChange={(o) => !o && onClose()}>
       <SheetContent side={phone ? "bottom" : "right"} className={cn("gap-0 overflow-y-auto p-0", phone ? "max-h-[92dvh] rounded-t-3xl" : "w-full sm:max-w-[520px]")}>
-        {id !== null && <MindPanel id={id} />}
+        {id !== null && <MindPanel key={`${id}-${tab ?? ""}`} id={id} tab={tab} />}
       </SheetContent>
     </Sheet>
   )
@@ -58,7 +59,7 @@ function useAction() {
   return { busy, run, account }
 }
 
-function MindPanel({ id }: { id: number }) {
+function MindPanel({ id, tab }: { id: number; tab?: SheetTab }) {
   const { economy, version } = useChain()
   const [mind, setMind] = useState<MindFull | null>(null)
   const [jobs, setJobs] = useState<Job[]>([])
@@ -86,12 +87,12 @@ function MindPanel({ id }: { id: number }) {
   const mine = act.account === mind.owner
   return (
     <div>
-      <SheetHeader className="bg-[var(--hero)] p-5 pb-4 text-[var(--hero-foreground)]">
+      <SheetHeader className="border-b border-white/10 bg-[#1c0f08] p-5 pb-4 text-white">
         <div className="flex items-center gap-4 pr-8">
-          <Avatar look={mind.look} mood={mind.mood} className="size-20 drop-shadow-[4px_4px_0_rgba(0,0,0,0.35)]" />
+          <Avatar look={mind.look} mood={mind.mood} className="size-20" />
           <div className="min-w-0">
             <SheetTitle className="poster truncate text-4xl text-inherit">{mind.name}</SheetTitle>
-            <SheetDescription className="mt-1 font-mono text-xs text-white/75">
+            <SheetDescription className="mt-1 font-mono text-xs text-white/60">
               Gnome #{mind.id} · {mine ? "yours" : `owner ${shortAddr(mind.owner)}`}
             </SheetDescription>
             <div className="mt-2"><MoodChip mood={mind.mood} /></div>
@@ -108,12 +109,12 @@ function MindPanel({ id }: { id: number }) {
           <Stat label="Open" value={mind.open} />
         </div>
 
-        <Tabs defaultValue={mine ? "owner" : "hire"}>
-          <TabsList className="grid h-11 w-full grid-cols-4">
+        <Tabs defaultValue={tab && (tab !== "owner" || mine) ? tab : mine ? "owner" : "hire"}>
+          <TabsList className={cn("grid h-11 w-full", mine ? "grid-cols-4" : "grid-cols-3")}>
             <TabsTrigger value="hire">Hire</TabsTrigger>
             <TabsTrigger value="care">Feed</TabsTrigger>
             <TabsTrigger value="market">{mind.forSale ? "Buy" : "Market"}</TabsTrigger>
-            <TabsTrigger value="owner" disabled={!mine}>Owner</TabsTrigger>
+            {mine && <TabsTrigger value="owner">Owner</TabsTrigger>}
           </TabsList>
           <TabsContent value="hire" className="pt-4"><HireTab mind={mind} act={act} /></TabsContent>
           <TabsContent value="care" className="pt-4"><CareTab mind={mind} act={act} /></TabsContent>

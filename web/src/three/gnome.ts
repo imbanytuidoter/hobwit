@@ -460,7 +460,8 @@ function buildOutfit(n: number, style: GnomeStyle, bag: Bag) {
     const ring = new THREE.Mesh(T.g(new THREE.TorusGeometry(0.05, 0.012, 6, 16)), capMat)
     ring.position.y = 0.19
     lantern.add(glass, cap, ring)
-    lantern.position.set(0.66, 0.24, 0.18)
+    lantern.position.set(-0.65, 0.06, 0.05)
+    lantern.scale.setScalar(0.9)
     g.add(lantern)
   }
   if (n === 4 || n === 5) {

@@ -23,6 +23,7 @@ export type Shelf = {
 }
 
 const SPACING = 2.3
+const HEADROOM = 0.3
 
 export function mood3d(m: MoodName): Mood3D {
   switch (m) {
@@ -135,9 +136,10 @@ export function createShelf(host: HTMLElement, reducedMotion: boolean, figure: F
     focusX = wantX
     const tan = Math.tan((camera.fov * Math.PI) / 360)
     const span = tall ? 1.35 : Math.min(Math.max(units.length, 3), 5) * SPACING * 0.5 + 0.4
-    const dist = Math.max(span / (tan * aspect), 2.7 / tan)
-    camera.position.set(focusX, 0.95 + dist * 0.13, dist)
-    s.target.set(focusX, 0.95, 0)
+    const dist = Math.max(span / (tan * aspect), (tall ? 3.1 : 2.9) / tan)
+    const lookY = 0.95 + tan * dist * HEADROOM
+    camera.position.set(focusX, lookY + dist * 0.13, dist)
+    s.target.set(focusX, lookY, 0)
     moveFn()
   }
 

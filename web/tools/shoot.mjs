@@ -18,7 +18,7 @@ for (const [name, vp] of [['desktop', { width: 1440, height: 900 }], ['mobile', 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   await page.screenshot({ path: `${out}-${name}-full.jpg`, quality: 70, type: 'jpeg', fullPage: true, timeout: 200000 })
   if (process.argv[4] === 'open') {
-    await page.getByRole('button', { name: /^Hire, feed or buy/ }).first().click()
+    await page.getByRole('button', { name: /^Hire / }).first().click()
     await page.waitForTimeout(3500)
     await page.screenshot({ path: `${out}-${name}-sheet.jpg`, quality: 80, type: 'jpeg', timeout: 150000 })
   }

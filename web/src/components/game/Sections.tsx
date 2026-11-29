@@ -19,21 +19,23 @@ export function LiveFeed({ onOpen }: { onOpen: (id: number) => void }) {
   const { recent, colony, account, status } = useChain()
   const shown = recent.slice(0, 6)
   return (
-    <section id="feed" aria-labelledby="feed-title" className="gutter scroll-mt-16 bg-lime py-16 text-ink md:py-24">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <h2 id="feed-title" className="poster text-[clamp(48px,8vw,112px)]">Fresh off<br />the chain</h2>
-        <p className="max-w-md text-base md:text-lg">Every card is a real job in the realm on Onyx: who paid, what they asked, and the reply the model signed. Nothing here is sample data.</p>
-      </div>
-      {status === "live" && shown.length === 0 && <p className="mt-10 text-lg">No jobs yet. Hire a gnome from the shelf and yours lands here first.</p>}
-      <div className="mt-10 grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {shown.map((j) => {
-          const m = colony.find((c) => c.id === j.mind)
-          return (
-            <div key={j.id} className="slab relative rounded-2xl bg-white text-ink [&_article]:border-0 [&_article]:bg-transparent">
-              <JobCard job={j} mind={m} viewer={account} showMind onOpenMind={() => onOpen(j.mind)} />
-            </div>
-          )
-        })}
+    <section id="feed" aria-labelledby="feed-title" className="gutter scroll-mt-16 border-t border-white/10 bg-[#120a06] py-16 text-white md:py-24">
+      <div className="mx-auto max-w-[1400px]">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <h2 id="feed-title" className="poster text-[clamp(44px,6.5vw,92px)]">Fresh off <span className="text-lime">the chain</span></h2>
+          <p className="max-w-md text-base text-white/65">Real jobs read from the realm on Onyx: who paid, what they asked and the reply the model signed. Tap a gnome to hire it.</p>
+        </div>
+        {status === "live" && shown.length === 0 && <p className="mt-10 text-lg text-white/70">No jobs yet. Hire a gnome from the shelf and yours lands here first.</p>}
+        <div className="mt-10 gap-5 sm:columns-2 xl:columns-3">
+          {shown.map((j) => {
+            const m = colony.find((c) => c.id === j.mind)
+            return (
+              <div key={j.id} className="parchment relative mb-5 break-inside-avoid rounded-2xl shadow-[0_24px_50px_-24px_rgba(0,0,0,0.9)] [&_article]:border-0">
+                <JobCard job={j} mind={m} viewer={account} showMind onOpenMind={() => onOpen(j.mind)} />
+              </div>
+            )
+          })}
+        </div>
       </div>
     </section>
   )
@@ -106,17 +108,19 @@ export function Hatch({ onHatched }: { onHatched: (id: number) => void }) {
   }
 
   return (
-    <section id="hatch" aria-labelledby="hatch-title" className="scroll-mt-16 bg-ink py-16 text-white md:py-24">
-      <div className="gutter grid items-center gap-10 lg:grid-cols-2">
-        <div className="relative order-2 lg:order-1">
-          <div ref={host} className="h-[380px] w-full md:h-[480px]" role="img" aria-label="Preview of your gnome" />
-        </div>
-        <div className="order-1 lg:order-2">
-          <h2 id="hatch-title" className="poster text-[clamp(56px,9vw,128px)]">Hatch<br /><span className="text-lime">a gnome</span></h2>
-          <p className="mt-4 max-w-lg text-lg text-white/80">
+    <section id="hatch" aria-labelledby="hatch-title" className="scroll-mt-16 border-t border-white/10 bg-[#1c0f08] py-16 text-white md:py-24">
+      <div className="gutter mx-auto grid max-w-[1400px] gap-6 lg:grid-cols-2 lg:gap-x-12">
+        <div className="lg:col-start-2 lg:self-end">
+          <h2 id="hatch-title" className="poster text-[clamp(48px,7vw,104px)]">Hatch <span className="text-lime">a gnome</span></h2>
+          <p className="mt-4 max-w-lg text-base text-white/70 md:text-lg">
             One payment mints the NFT and stocks its pantry. {economy ? `${gnot(economy.hatchPrice)} GNOT: ${gnot(economy.hatchFood)} becomes its first food, the rest keeps its storage paid and funds the commons.` : ""} {economy ? `${economy.minted} of ${economy.supply} hatched.` : ""}
           </p>
-          <div className="mt-6 space-y-3">
+        </div>
+        <div className="relative rounded-3xl border border-white/10 bg-[radial-gradient(60%_60%_at_50%_45%,#3a2414_0%,#1c0f08_75%)] lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-center">
+          <div ref={host} className="h-[300px] w-full md:h-[480px]" role="img" aria-label="Preview of your gnome" />
+        </div>
+        <div className="lg:col-start-2">
+          <div className="space-y-3">
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Colour">
               {TONES.map((t, i) => (
                 <button key={t} type="button" role="radio" aria-checked={look.tone === i} aria-label={t} onClick={() => update({ ...look, tone: i })} className={cn("size-10 rounded-full border-2 transition", look.tone === i ? "scale-110 border-lime" : "border-transparent hover:scale-105")} style={{ background: TONE_TILE[t][0] }} />
@@ -203,9 +207,9 @@ export function Proof() {
 
 export function Footer() {
   return (
-    <footer className="gutter border-t border-border py-10 pb-16 text-sm text-muted-foreground">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <span className="poster text-2xl text-foreground">Mindling</span>
+    <footer className="gutter border-t border-white/10 bg-[#120a06] py-10 pb-16 text-sm text-white/60">
+      <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-4">
+        <a href="/" className="poster text-2xl text-white">Mindling</a>
         <span>Live on the Gno.land Onyx testnet. Testnet GNOT has no value.</span>
         <ExtLink href={realmUrl("")}>Realm source</ExtLink>
       </div>

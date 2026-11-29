@@ -108,7 +108,7 @@ export function createStory(host: HTMLElement, reducedMotion: boolean) {
   rim.position.y = 0.7
   const jarBase = new THREE.Mesh(g(new THREE.CylinderGeometry(0.3, 0.3, 0.03, 32)), glass.material as THREE.Material)
   jar.add(glass, rim, jarBase)
-  jar.position.set(1.25, 0, 0.75)
+  jar.position.set(-1.25, 0, 0.75)
   s.scene.add(jar)
   const coins: THREE.Object3D[] = []
 

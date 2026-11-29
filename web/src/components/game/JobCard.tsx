@@ -55,7 +55,7 @@ export function JobCard({ job, mind, viewer, showMind, onRate, onRefund, onOpenM
         ) : <Avatar look={mind.look} mood={mind.mood} className="size-10" />)}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 text-sm font-semibold">
-            {showMind && mind && (onOpenMind ? <button type="button" onClick={onOpenMind} className="poster text-lg font-normal hover:text-violet">{mind.name}</button> : <span className="poster text-lg font-normal">{mind.name}</span>)}
+            {showMind && mind && (onOpenMind ? <button type="button" onClick={onOpenMind} className="poster text-lg font-normal underline-offset-4 hover:underline">{mind.name}</button> : <span className="poster text-lg font-normal">{mind.name}</span>)}
             <span className="font-mono text-xs opacity-60">job #{job.id}</span>
             <span className="font-mono text-xs opacity-60">· {gnot(job.price)} GNOT</span>
           </div>

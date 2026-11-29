@@ -16,11 +16,12 @@ function initial(): Theme {
   return "light"
 }
 
-export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>(initial)
+export function ThemeProvider({ children, forced }: { children: ReactNode; forced?: Theme }) {
+  const [chosen, setThemeState] = useState<Theme>(initial)
+  const theme = forced ?? chosen
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark")
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#2a1b8f" : "#5b3df5")
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#120a06" : "#5b3df5")
   }, [theme])
   const setTheme = (t: Theme) => {
     setThemeState(t)

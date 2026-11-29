@@ -79,29 +79,49 @@
   --ring: #5b3df5;
   --hero: #5b3df5;
   --hero-foreground: #ffffff;
+  --chip: #5b3df5;
+  --chip-foreground: #ffffff;
 }
 
 .dark {
-  --background: #0c0b12;
-  --foreground: #f4f1ff;
-  --card: #17151f;
-  --card-foreground: #f4f1ff;
-  --popover: #17151f;
-  --popover-foreground: #f4f1ff;
+  --background: #120a06;
+  --foreground: #f6ecdf;
+  --card: #1f140d;
+  --card-foreground: #f6ecdf;
+  --popover: #1f140d;
+  --popover-foreground: #f6ecdf;
   --primary: #c8f751;
   --primary-foreground: #0c0b12;
-  --secondary: #24212e;
-  --secondary-foreground: #f4f1ff;
-  --muted: #24212e;
-  --muted-foreground: #b3adc4;
+  --secondary: #2c1d13;
+  --secondary-foreground: #f6ecdf;
+  --muted: #2c1d13;
+  --muted-foreground: #c2ae9a;
   --accent: #c8f751;
   --accent-foreground: #0c0b12;
   --destructive: #ff5c77;
-  --border: #ffffff1f;
-  --input: #ffffff2e;
+  --border: #ffffff1a;
+  --input: #ffffff29;
   --ring: #c8f751;
-  --hero: #2a1b8f;
+  --hero: #1c0f08;
   --hero-foreground: #ffffff;
+  --chip: #c8f751;
+  --chip-foreground: #0c0b12;
+}
+
+.parchment {
+  --card: transparent;
+  --card-foreground: #2b1a0f;
+  --secondary: #ead8b3;
+  --secondary-foreground: #2b1a0f;
+  --muted-foreground: #6e5643;
+  --border: #2b1a0f24;
+  --chip: #2b1a0f;
+  --chip-foreground: #c8f751;
+  color: #2b1a0f;
+  background:
+    radial-gradient(120% 80% at 0% 0%, #fbf1d9 0%, transparent 60%),
+    radial-gradient(120% 90% at 100% 100%, #e6d0a4 0%, transparent 55%),
+    #f3e4c2;
 }
 
 @layer base {

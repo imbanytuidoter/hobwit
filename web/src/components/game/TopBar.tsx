@@ -1,6 +1,5 @@
 import { useState } from "react"
-import { Loader2, Moon, Sun, Wallet } from "lucide-react"
-import { useTheme } from "@/components/theme"
+import { Loader2, Wallet } from "lucide-react"
 import { toast } from "sonner"
 import { useChain } from "@/state/chain"
 import { ADENA_INSTALL } from "@/chain/adena"
@@ -11,7 +10,6 @@ type Props = { onMe: () => void }
 
 export function TopBar({ onMe }: Props) {
   const { status, economy, account, balance, adena, connect } = useChain()
-  const { resolvedTheme, setTheme } = useTheme()
   const [busy, setBusy] = useState(false)
 
   async function handleConnect() {
@@ -32,18 +30,18 @@ export function TopBar({ onMe }: Props) {
   const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" })
 
   return (
-    <header className="gutter sticky top-0 z-40 bg-[var(--hero)]/92 text-[var(--hero-foreground)] backdrop-blur supports-[backdrop-filter]:bg-[var(--hero)]/80">
+    <header className="gutter sticky top-0 z-40 border-b border-white/10 bg-[#120a06]/90 text-white backdrop-blur supports-[backdrop-filter]:bg-[#120a06]/75">
       <div className="flex h-16 items-center gap-3">
         <a href="/" className="poster text-2xl tracking-wide md:text-[28px]" aria-label="Mindling home">
           Mindling
         </a>
-        <span className={cn("hidden items-center gap-1.5 rounded-full border border-white/30 px-2.5 py-1 font-mono text-[11px] sm:inline-flex")} title="Network">
+        <span className={cn("hidden items-center gap-1.5 rounded-full border border-white/15 px-2.5 py-1 font-mono text-[11px] sm:inline-flex")} title="Network">
           <span className={cn("size-2 rounded-full", status === "live" ? "bg-lime" : status === "loading" ? "bg-amber-300" : "bg-red-400")} aria-hidden />
           Onyx{economy ? ` · #${economy.height.toLocaleString("en-US")}` : ""}
         </span>
         <nav aria-label="Sections" className="ml-auto hidden items-center gap-1 lg:flex">
           {[
-            ["shelf", "The shelf"],
+            ["shelf", "Gnomes"],
             ["feed", "Live jobs"],
             ["hatch", "Hatch"],
           ].map(([id, label]) => (
@@ -53,14 +51,6 @@ export function TopBar({ onMe }: Props) {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-2 lg:ml-2">
-          <button
-            type="button"
-            onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-            className="grid size-11 place-items-center rounded-full hover:bg-white/10"
-            aria-label={resolvedTheme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
-          >
-            {resolvedTheme === "dark" ? <Sun className="size-5" /> : <Moon className="size-5" />}
-          </button>
           {account ? (
             <button type="button" onClick={onMe} className="flex h-11 items-center gap-2 rounded-full bg-lime px-4 text-sm font-semibold text-ink hover:brightness-95">
               <Wallet className="size-4" aria-hidden />

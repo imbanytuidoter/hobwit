@@ -64,7 +64,7 @@ export function Stat({ label, value, mono = true }: { label: string; value: Reac
 
 export function ProofChip({ verified = true }: { verified?: boolean }) {
   return (
-    <span className={cn("inline-flex h-6 items-center gap-1 rounded-full px-2 text-[11px] font-semibold", verified ? "bg-violet text-white" : "bg-zinc-200 text-ink")}>
+    <span className={cn("inline-flex h-6 items-center gap-1 rounded-full px-2 text-[11px] font-semibold", verified ? "bg-[var(--chip)] text-[var(--chip-foreground)]" : "bg-zinc-200 text-ink")}>
       <ShieldCheck className="size-3.5" aria-hidden />
       {verified ? "Signed in a TEE · checked on chain" : "Waiting for a signed reply"}
     </span>
