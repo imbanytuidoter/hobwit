@@ -54,7 +54,7 @@ func credit(to address, amount int64) {
 func Hatch(cur realm, name string, tone, eyes, hat, outfit int) int64 {
 	who := paid(cur, HatchPrice)
 	if Minted() >= Supply {
-		panic("all Minds have hatched")
+		panic("all gnomes have hatched")
 	}
 	look := Look{Tone: tone, Eyes: eyes, Hat: hat, Outfit: outfit}
 	checkLook(look)
@@ -107,7 +107,7 @@ func Revive(cur realm, id int64) {
 	}
 	touch(m)
 	if m.AsleepSince == 0 {
-		panic("this Mind is awake")
+		panic("this gnome is awake")
 	}
 	fee := RevivePrice / 5
 	m.Food += RevivePrice - fee
@@ -121,7 +121,7 @@ func Reap(cur realm, id int64) {
 	m := mustMind(id)
 	touch(m)
 	if m.Ghost || m.AsleepSince == 0 || now()-m.AsleepSince < ghostAfter {
-		panic("this Mind is not ready to be reaped")
+		panic("this gnome is not ready to be reaped")
 	}
 	m.Ghost = true
 	m.ForSale = 0

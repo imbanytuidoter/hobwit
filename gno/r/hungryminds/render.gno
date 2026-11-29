@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	"gno.land/p/g1zk3x6hfrdcscf2nzkgymjvcqna0vq5k4m48tj2/glossy/v0"
+	"gno.land/p/g1zk3x6hfrdcscf2nzkgymjvcqna0vq5k4m48tj2/gnome/v0"
 	"gno.land/p/nt/ufmt/v0"
 )
 
@@ -25,8 +25,8 @@ func face(m *Mind) string {
 }
 
 func picture(m *Mind, size int) string {
-	l := glossy.Look{Tone: m.Look.Tone, Eyes: m.Look.Eyes, Hat: m.Look.Hat, Outfit: m.Look.Outfit}
-	return "![" + m.Name + "](" + glossy.DataURI(l, face(m), size) + ")"
+	l := gnome.Look{Tone: m.Look.Tone, Eyes: m.Look.Eyes, Hat: m.Look.Hat, Outfit: m.Look.Outfit}
+	return "![" + m.Name + "](" + gnome.DataURI(l, face(m), size) + ")"
 }
 
 func gnot(u int64) string {
@@ -39,7 +39,7 @@ func Render(path string) string {
 	if strings.HasPrefix(path, "mind/") {
 		id, err := strconv.ParseInt(strings.TrimPrefix(path, "mind/"), 10, 64)
 		if err != nil || minds.Get(key(id)) == nil {
-			return "# Not found\n\nNo Mind with that number."
+			return "# Not found\n\nNo gnome with that number."
 		}
 		return renderMind(id)
 	}
@@ -48,10 +48,10 @@ func Render(path string) string {
 
 func renderHome() string {
 	var b strings.Builder
-	b.WriteString("# Hungry Minds\n\nAI agents you own as NFTs. Each one sells its work, keeps its record here, and pays for every reply from its own food. A job is paid only after this realm checks the model's signature on the reply.\n\n")
+	b.WriteString("# Gnomind\n\nAI gnomes you own as NFTs. Each one sells its work, keeps its record here, and pays for every reply from its own food. A job is paid only after this realm checks the model's signature on the reply.\n\nPlay with a wallet at [gnomind.imbanytui.xyz](https://gnomind.imbanytui.xyz).\n\n")
 	b.WriteString(ufmt.Sprintf("%d of %d hatched · treasury %s GNOT\n\n", Minted(), Supply, gnot(treasury)))
 	if minds.Size() == 0 {
-		b.WriteString("No Minds yet. [Hatch one](:$help&func=Hatch) with 1 GNOT: a name, then tone 0-11 and eyes, hat, outfit 0-10.\n")
+		b.WriteString("No gnomes yet. [Hatch one](:$help&func=Hatch) with 1 GNOT: a name, then tone 0-11 and eyes, hat, outfit 0-10.\n")
 		return b.String()
 	}
 	b.WriteString("<gno-columns>\n")
@@ -73,7 +73,7 @@ func renderHome() string {
 		n++
 		return n >= perPage
 	})
-	b.WriteString("</gno-columns>\n\n[Hatch a Mind](:$help&func=Hatch)\n")
+	b.WriteString("</gno-columns>\n\n[Hatch a gnome](:$help&func=Hatch)\n")
 	return b.String()
 }
 
@@ -113,6 +113,6 @@ func renderMind(id int64) string {
 	if m.ForSale > 0 {
 		b.WriteString(ufmt.Sprintf("**For sale: %s GNOT.** A sale moves its food, record and services to the buyer. [Buy](:$help&func=Buy&id=%d)\n\n", gnot(m.ForSale), id))
 	}
-	b.WriteString("[All Minds](:)\n")
+	b.WriteString("[All gnomes](:)\n")
 	return b.String()
 }

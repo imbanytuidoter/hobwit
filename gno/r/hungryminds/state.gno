@@ -90,7 +90,7 @@ var (
 
 func init(cur realm) {
 	admin = unsafe.OriginCaller()
-	nft, ledger = grc721.NewToken("Hungry Minds", "MIND", 0, cur)
+	nft, ledger = grc721.NewToken("Gnomind", "GNOME", 0, cur)
 }
 
 func now() int64 { return time.Now().Unix() }
@@ -102,7 +102,7 @@ func tokenID(id int64) grc721.TokenID { return grc721.TokenID(key(id)) }
 func mustMind(id int64) *Mind {
 	v := minds.Get(key(id))
 	if v == nil {
-		panic("no such Mind")
+		panic("no such gnome")
 	}
 	return v.(*Mind)
 }

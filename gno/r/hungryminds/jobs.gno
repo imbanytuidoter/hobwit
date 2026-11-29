@@ -109,20 +109,20 @@ func OrderJob(cur realm, id int64, sid int, prompt string) int64 {
 	buyer := paid(cur, price+deliveryFee)
 	owner := OwnerOf(id)
 	if buyer == owner {
-		panic("you cannot order from your own Mind")
+		panic("you cannot order from your own gnome")
 	}
 	touch(m)
 	if m.Ghost || m.AsleepSince != 0 || m.Food < thoughtCost {
-		panic("this Mind is asleep: feed it first")
+		panic("this gnome is asleep: feed it first")
 	}
 	if len(prompt) == 0 || len(prompt) > MaxPrompt {
 		panic("a request is 1 to 1000 bytes")
 	}
 	if m.Open >= MaxOpenPerMind {
-		panic("this Mind has 20 jobs waiting: try again later")
+		panic("this gnome has 20 jobs waiting: try again later")
 	}
 	if openCount(buyer, id) >= MaxOpenPerBuyer {
-		panic("you have 5 open jobs with this Mind")
+		panic("you have 5 open jobs with this gnome")
 	}
 	jid := int64(jobIDs.Next())
 	j := &Job{ID: jid, MindID: id, ServiceID: sid, Buyer: buyer, Prompt: prompt, Price: price, Fee: deliveryFee, Deadline: runtime.ChainHeight() + JobBlocks, Status: "open"}
@@ -139,7 +139,7 @@ func OrderJob(cur realm, id int64, sid int, prompt string) int64 {
 func RequestBody(jobID int64) string {
 	j := mustJob(jobID)
 	m := mustMind(j.MindID)
-	system := "You are " + m.Name + ", a Hungry Mind: an AI agent that lives as an NFT on Gno.land and pays for every reply from its own food. Stay in character, answer the task well and briefly."
+	system := "You are " + m.Name + ", a Gnomind: an AI gnome that lives as an NFT on Gno.land and pays for every reply from its own food. Stay in character, answer the task well and briefly."
 	task := m.Services[j.ServiceID].Title + "\n\n" + j.Prompt
 	return `{"model":"` + Model + `","max_tokens":1200,"messages":[{"role":"system","content":` + jsonString(system) + `},{"role":"user","content":` + jsonString(task) + `}]}`
 }
@@ -165,7 +165,7 @@ func Deliver(cur realm, jobID int64, responseBody, signed, signatureHex string, 
 	m := mustMind(j.MindID)
 	touch(m)
 	if m.Food < thoughtCost {
-		panic("this Mind is asleep")
+		panic("this gnome is asleep")
 	}
 	m.Food -= thoughtCost
 	m.Thoughts++

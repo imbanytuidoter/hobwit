@@ -2,7 +2,7 @@ set -u
 S=/tmp/claude-1002/-root/025e1a17-2e17-44e1-80d3-73690967365d/scratchpad
 . $S/vec.sh
 export PATH=$HOME/opt/gnobin:$PATH
-H=$S/gnokeys; R=127.0.0.1:36657; P=gno.land/r/g1zk3x6hfrdcscf2nzkgymjvcqna0vq5k4m48tj2/hungryminds/v4
+H=$S/gnokeys; R=127.0.0.1:36657; P=gno.land/r/g1zk3x6hfrdcscf2nzkgymjvcqna0vq5k4m48tj2/hungryminds/v5
 T1=g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5; B=g1k6zae6g6lad8mclls798eegmfdgphakyx5gwax
 tx() { local who=$1; shift; printf '\n' | gnokey maketx "$@" -gas-fee 1000000ugnot -gas-wanted 60000000 -broadcast -chainid dev -remote $R -insecure-password-stdin -home $H $who 2>&1 | grep -E "^(OK|ERROR|DATA|GAS USED|STORAGE DELTA|TOTAL TX COST)|panic|Exception|error" | head -6; }
 ev() { gnokey query vm/qeval -data "$P.$1" -remote $R 2>&1 | grep -E "^data:" | cut -c1-400; }

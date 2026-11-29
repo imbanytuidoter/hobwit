@@ -15,7 +15,7 @@ import (
 )
 
 var (
-	pkgAddr = chain.PackageAddress("gno.land/r/g1zk3x6hfrdcscf2nzkgymjvcqna0vq5k4m48tj2/hungryminds/v4")
+	pkgAddr = chain.PackageAddress("gno.land/r/g1zk3x6hfrdcscf2nzkgymjvcqna0vq5k4m48tj2/hungryminds/v5")
 	alice   = testutils.TestAddress("alice")
 	bob     = testutils.TestAddress("bob")
 	carol   = testutils.TestAddress("carol")
@@ -267,7 +267,7 @@ func TestOrderLimits(cur realm, t *testing.T) {
 	id := setup(cur, t)
 	testing.SetRealm(testing.NewUserRealm(alice))
 	testing.SetOriginSend(coins(10_000 + DefaultDeliveryFee))
-	uassert.AbortsContains(t, cur, "your own Mind", func() { OrderJob(cross(cur), id, 0, "hi") })
+	uassert.AbortsContains(t, cur, "your own gnome", func() { OrderJob(cross(cur), id, 0, "hi") })
 	for i := 0; i < MaxOpenPerBuyer; i++ {
 		order(cur, id, "hi")
 	}

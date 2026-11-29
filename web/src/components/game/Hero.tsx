@@ -29,7 +29,7 @@ export function Hero({ selected, onSelect, onOpen }: Props) {
 
   useEffect(() => {
     if (!host.current) return
-    const s = createShelf(host.current, reduced, gnomeFigure)
+    const s = createShelf(host.current, reduced, gnomeFigure, "tavern")
     if (!s) {
       setWebgl(false)
       return
@@ -122,7 +122,7 @@ export function Hero({ selected, onSelect, onOpen }: Props) {
         </div>
       </div>
 
-      <div id="shelf" className="relative scroll-mt-16">
+      <div id="shelf" className="relative scroll-mt-16 bg-[#1c0f08] text-white">
         <div ref={host} className={cn("relative h-[min(60vh,540px)] min-h-[360px] w-full touch-pan-y select-none", !webgl && "hidden")} aria-label="The shelf of gnomes" role="img" />
         {!webgl && current && <FlatShelf minds={living} selected={current.id} onSelect={onSelect} />}
         {status === "loading" && <p className="gutter absolute inset-x-0 bottom-6 text-center font-mono text-sm opacity-80">Reading the realm on Onyx…</p>}
