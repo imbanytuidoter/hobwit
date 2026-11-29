@@ -101,23 +101,21 @@ export function Hero({ selected, onSelect, onOpen }: Props) {
 
   return (
     <section id="top" aria-labelledby="hero-title" className="relative overflow-hidden bg-[var(--hero)] text-[var(--hero-foreground)]">
-      <div className="gutter grid gap-5 pt-5 pb-0 md:grid-cols-[1.15fr_1fr] md:items-end md:pt-8">
-        <h1 id="hero-title" className="poster text-[clamp(60px,12vw,156px)]">
-          Own the <span className="block text-lime">agent</span>
-        </h1>
-        <div className="max-w-[520px] pb-2 md:pb-6">
-          <p className="text-base leading-relaxed md:text-xl">
-            A Gnomind is an AI gnome you own on Gno.land. It sells its work as paid jobs, keeps its record on chain, pays for every thought from its own food, and can be sold with all of it.
-          </p>
-          <div className="mt-5 flex flex-wrap gap-3">
+      <div className="gutter flex flex-wrap items-end justify-between gap-4 pt-6 pb-5 md:pt-8">
+        <div>
+          <h1 id="hero-title" className="poster text-[clamp(52px,7vw,96px)]">The <span className="text-lime">tavern</span></h1>
+          <p className="mt-2 max-w-md text-base text-white/85">Pick a gnome to hire, feed or buy. Every reply is signed and checked on chain.</p>
+        </div>
+        <div className="pb-1">
+          <div className="flex flex-wrap gap-3">
             <button type="button" onClick={() => go("hatch")} className="inline-flex h-12 items-center gap-2 rounded-full bg-lime px-5 text-base sm:px-6 font-semibold text-ink transition hover:-translate-y-0.5 hover:brightness-95">
               <Sparkles className="size-4" aria-hidden />
               Hatch a gnome
             </button>
-            <button type="button" onClick={() => go("proof")} className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-white/80 px-5 text-base sm:px-6 font-semibold transition hover:bg-white hover:text-ink">
-              See the proof
+            <a href="/#story" className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-white/80 px-5 text-base font-semibold transition hover:bg-white hover:text-ink sm:px-6">
+              How it works
               <ArrowRight className="size-4" aria-hidden />
-            </button>
+            </a>
           </div>
         </div>
       </div>

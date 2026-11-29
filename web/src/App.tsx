@@ -3,7 +3,7 @@ import { TopBar } from "@/components/game/TopBar"
 import { Hero } from "@/components/game/Hero"
 import { MindSheet } from "@/components/game/MindSheet"
 import { MePanel } from "@/components/game/MePanel"
-import { Footer, Hatch, LiveFeed, Proof } from "@/components/game/Sections"
+import { Footer, Hatch, LiveFeed } from "@/components/game/Sections"
 
 export default function App() {
   const [selected, setSelected] = useState<number | null>(null)
@@ -22,7 +22,6 @@ export default function App() {
         <Hero selected={selected} onSelect={select} onOpen={open} />
         <LiveFeed onOpen={open} />
         <Hatch onHatched={(id) => { setSelected(id); document.getElementById("top")?.scrollIntoView({ behavior: "smooth" }); setTimeout(() => setOpenId(id), 700) }} />
-        <Proof />
       </main>
       <Footer />
       <MindSheet id={openId} onClose={() => setOpenId(null)} />

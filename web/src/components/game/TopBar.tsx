@@ -34,9 +34,9 @@ export function TopBar({ onMe }: Props) {
   return (
     <header className="gutter sticky top-0 z-40 bg-[var(--hero)]/92 text-[var(--hero-foreground)] backdrop-blur supports-[backdrop-filter]:bg-[var(--hero)]/80">
       <div className="flex h-16 items-center gap-3">
-        <button type="button" onClick={() => go("top")} className="poster text-2xl tracking-wide md:text-[28px]" aria-label="Gnomind, back to top">
+        <a href="/" className="poster text-2xl tracking-wide md:text-[28px]" aria-label="Gnomind home">
           Gnomind
-        </button>
+        </a>
         <span className={cn("hidden items-center gap-1.5 rounded-full border border-white/30 px-2.5 py-1 font-mono text-[11px] sm:inline-flex")} title="Network">
           <span className={cn("size-2 rounded-full", status === "live" ? "bg-lime" : status === "loading" ? "bg-amber-300" : "bg-red-400")} aria-hidden />
           Onyx{economy ? ` · #${economy.height.toLocaleString("en-US")}` : ""}
@@ -46,7 +46,6 @@ export function TopBar({ onMe }: Props) {
             ["shelf", "The shelf"],
             ["feed", "Live jobs"],
             ["hatch", "Hatch"],
-            ["proof", "The proof"],
           ].map(([id, label]) => (
             <button key={id} type="button" onClick={() => go(id)} className="h-11 rounded-full px-4 text-sm font-medium hover:bg-white/10">
               {label}

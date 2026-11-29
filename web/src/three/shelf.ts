@@ -327,13 +327,14 @@ export function createPreview(host: HTMLElement, look: Look, reducedMotion: bool
   if (!stage) return null
   const s = stage
   const mind = figure({ ...look3d(look), mood: "happy" })
-  const base = pedestal(1.2, "#c8f751")
+  const base = pedestal(0.5, "#c8f751")
   s.scene.add(mind.group, base)
   let spin = 0
   s.onResize((w, h, camera) => {
     const tan = Math.tan((camera.fov * Math.PI) / 360)
-    const dist = Math.max(1.7 / (tan * (w / h)), 2.4 / tan)
-    camera.position.set(0, 1.2 + dist * 0.12, dist)
+    const dist = Math.max(1.9 / (tan * (w / h)), 2.15 / tan)
+    s.target.set(0, 1.25, 0)
+    camera.position.set(0, 1.25 + dist * 0.08, dist)
   })
   s.onFrame((t, dt) => {
     mind.update(t, dt)
