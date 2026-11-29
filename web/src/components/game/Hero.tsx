@@ -50,7 +50,7 @@ export function Hero({ selected, onSelect, onOpen }: Props) {
   }, [reduced, onSelect])
 
   useEffect(() => {
-    shelf.current?.setMinds(living.map((m) => ({ id: m.id, look: m.look, mood: m.mood, forSale: m.forSale > 0 })))
+    shelf.current?.setMinds(living.map((m) => ({ id: m.id, name: m.name, look: m.look, mood: m.mood, forSale: m.forSale > 0 })))
     if (living.length && (selRef.current === null || !living.some((m) => m.id === selRef.current))) onSelect(living[0].id)
   }, [living, onSelect])
 
