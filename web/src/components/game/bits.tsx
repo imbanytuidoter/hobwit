@@ -3,6 +3,7 @@ import { ExternalLink, ShieldCheck } from "lucide-react"
 import GnomeAvatar from "./GnomeAvatar"
 import type { Look, MoodName } from "@/chain/types"
 import { cn } from "@/lib/utils"
+import { feltReady, loadFelt } from "@/three/felt"
 import { moodLabel } from "@/lib/format"
 
 const MOOD_2D: Record<MoodName, "happy" | "flat" | "sad" | "asleep" | "ghost"> = {
@@ -100,4 +101,21 @@ export function useMedia(query: string): boolean {
     return () => m.removeEventListener("change", f)
   }, [query])
   return r
+}
+
+export function useFelt(): boolean {
+  const [ready, setReady] = useState(feltReady)
+  useEffect(() => {
+    if (ready) return
+    let live = true
+    loadFelt()
+      .catch(() => undefined)
+      .finally(() => {
+        if (live) setReady(true)
+      })
+    return () => {
+      live = false
+    }
+  }, [ready])
+  return ready
 }

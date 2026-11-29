@@ -1,16 +1,17 @@
 import "../index.css"
 import { createShelf, createPreview, type Figure } from "@/three/shelf"
 import { createGnome, type GnomeStyle } from "@/three/gnome"
+import { hobwitFigure, loadFelt } from "@/three/felt"
 import type { SceneKind } from "@/three/scenes"
 import { LOOK_NAMES, TONES } from "@/game/look"
 import type { Look, MoodName } from "@/chain/types"
 
 const SAMPLE: { id: number; name: string; look: Look; mood: MoodName; forSale: boolean }[] = [
-  { id: 1, name: "Nova", look: { tone: 0, eyes: 3, hat: 2, outfit: 1 }, mood: "full", forSale: false },
-  { id: 2, name: "Pip", look: { tone: 1, eyes: 7, hat: 4, outfit: 3 }, mood: "content", forSale: false },
-  { id: 3, name: "Moss", look: { tone: 2, eyes: 4, hat: 9, outfit: 4 }, mood: "hungry", forSale: false },
-  { id: 4, name: "Wren", look: { tone: 4, eyes: 10, hat: 1, outfit: 9 }, mood: "asleep", forSale: false },
-  { id: 5, name: "Juno", look: { tone: 5, eyes: 8, hat: 8, outfit: 6 }, mood: "full", forSale: true },
+  { id: 1, name: "Star", look: { tone: 0, eyes: 3, hat: 1, outfit: 0 }, mood: "full", forSale: false },
+  { id: 2, name: "Lantern", look: { tone: 1, eyes: 10, hat: 5, outfit: 3 }, mood: "content", forSale: false },
+  { id: 3, name: "Mug", look: { tone: 4, eyes: 8, hat: 3, outfit: 4 }, mood: "hungry", forSale: false },
+  { id: 4, name: "Pouch", look: { tone: 2, eyes: 0, hat: 6, outfit: 5 }, mood: "asleep", forSale: false },
+  { id: 5, name: "Night", look: { tone: 11, eyes: 1, hat: 0, outfit: 10 }, mood: "full", forSale: true },
 ]
 
 const STYLES: { id: SceneKind; label: string; note: string }[] = [
@@ -44,8 +45,9 @@ root.innerHTML = `
 </main>`
 
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-let style: SceneKind = (new URLSearchParams(location.search).get("scene") as SceneKind) || "studio"
-const figure = (): Figure => (o) => createGnome({ ...o, style: material })
+let style: SceneKind = (new URLSearchParams(location.search).get("scene") as SceneKind) || "tavern"
+const felt = new URLSearchParams(location.search).get("felt") !== "0"
+const figure = (): Figure => (o) => (felt ? hobwitFigure(o) : createGnome({ ...o, style: material }))
 let shelf: ReturnType<typeof createShelf> = null
 let preview: ReturnType<typeof createPreview> = null
 const look: Look = { tone: 0, eyes: 3, hat: 2, outfit: 1 }
@@ -102,4 +104,4 @@ for (const [key, label, names] of fields) {
   controls.appendChild(b)
 }
 
-mount()
+loadFelt().catch(() => undefined).finally(mount)
