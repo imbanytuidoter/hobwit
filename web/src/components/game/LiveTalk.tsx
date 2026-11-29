@@ -13,7 +13,7 @@ function replyText(job: Job, reply: string | undefined) {
   return job.status === "open" ? "Thinking. The reply lands in a few seconds." : "Reading the reply from the chain…"
 }
 
-function Seal({ className }: { className?: string }) {
+export function Seal({ className }: { className?: string }) {
   return (
     <span className={cn("grid shrink-0 place-items-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#d8433f,#8f1820)] text-[#ffd9a8] shadow-[inset_0_-2px_0_rgba(0,0,0,0.25),0_2px_6px_rgba(0,0,0,0.35)]", className)} aria-hidden>
       <Stamp className="size-[45%]" />
@@ -21,7 +21,7 @@ function Seal({ className }: { className?: string }) {
   )
 }
 
-function Stars({ n, className }: { n: number; className?: string }) {
+export function Stars({ n, className }: { n: number; className?: string }) {
   if (!n) return null
   return (
     <span className={cn("inline-flex items-center gap-0.5", className)} aria-label={`${n} stars`}>

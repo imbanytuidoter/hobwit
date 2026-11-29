@@ -9,6 +9,7 @@ import { useChain } from "@/state/chain"
 import { realmUrl, sourceUrl, GNOWEB_URL, RECEIPT_PKG } from "@/chain/config"
 import { useDelivery } from "@/components/game/JobCard"
 import { Avatar, useReducedMotion } from "@/components/game/bits"
+import { Seal, Stars } from "@/components/game/LiveTalk"
 import { gnot, shortAddr, shortHash } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { Job, MindSummary } from "@/chain/types"
@@ -156,24 +157,31 @@ function Story() {
   )
 }
 
-function LiveCard({ job, mind }: { job: Job; mind?: MindSummary }) {
+function LiveCard({ job, mind, big }: { job: Job; mind?: MindSummary; big?: boolean }) {
   const { delivery } = useDelivery(job)
+  const reply = delivery?.reply || (job.status === "open" ? "Thinking. The reply lands in a few seconds." : "Reading the reply from the chain…")
   return (
-    <article className="flex w-[300px] shrink-0 snap-start flex-col rounded-2xl border border-white/10 bg-[#1c120c] p-5 md:w-[360px]">
-      <header className="flex items-center gap-3">
-        {mind && <Avatar look={mind.look} mood={mind.mood} className="size-12" />}
-        <div>
-          <div className="poster text-2xl text-white">{mind?.name ?? `Gnome #${job.mind}`}</div>
-          <div className="font-mono text-[11px] text-white/50">job #{job.id} · {gnot(job.price)} GNOT</div>
+    <article className={cn("relative flex min-w-0 flex-col overflow-hidden rounded-3xl border border-white/10", big ? "bg-gradient-to-b from-[#2a1a10] to-[#170e08] p-6 md:p-8 lg:row-span-2" : "bg-[#1c120c] p-5")}>
+      {big && <div className="pointer-events-none absolute -top-28 -right-20 size-72 rounded-full bg-[#ffb35c]/10 blur-3xl" aria-hidden />}
+      <header className="relative flex items-center gap-3">
+        {mind && <Avatar look={mind.look} mood={mind.mood} className={big ? "size-16" : "size-11"} />}
+        <div className="min-w-0 flex-1">
+          <div className={cn("poster truncate text-white", big ? "text-4xl md:text-5xl" : "text-2xl")}>{mind?.name ?? `Gnome #${job.mind}`}</div>
+          <div className="font-mono text-[11px] text-white/45">job #{job.id} · {gnot(job.price)} GNOT</div>
         </div>
+        {big && <span className="hidden rounded-full bg-lime px-3 py-1 text-xs font-semibold text-ink sm:inline">latest</span>}
       </header>
-      <p className="mt-4 text-sm text-white/55">“{job.prompt}”</p>
-      <p className="mt-3 line-clamp-6 flex-1 whitespace-pre-wrap text-[15px] leading-relaxed text-white">{delivery?.reply || (job.status === "open" ? "Thinking. The reply lands in a few seconds." : "Reading the reply from the chain…")}</p>
+      <p className={cn("relative text-white/55", big ? "mt-6 text-base" : "mt-4 line-clamp-2 text-sm")}>“{job.prompt}”</p>
+      <p className={cn("relative flex-1 whitespace-pre-wrap text-white", big ? "mt-4 text-lg leading-relaxed md:text-xl" : "mt-3 line-clamp-4 text-[15px] leading-relaxed")}>{reply}</p>
       {job.status === "delivered" && (
-        <p className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-lime">
-          <ShieldCheck className="size-4" aria-hidden />
-          Signed in a TEE, checked on chain
-        </p>
+        <footer className={cn("relative flex items-center gap-3 border-t border-white/10", big ? "mt-8 pt-5" : "mt-4 pt-4")}>
+          <Seal className={big ? "size-11" : "size-8"} />
+          <div className="min-w-0 flex-1">
+            <div className={cn("font-semibold text-white", big ? "text-sm" : "text-xs")}>Signed in a TEE, checked on chain</div>
+            {big && <div className="mt-0.5 truncate font-mono text-[11px] text-white/45">request {shortHash(job.reqHash)} · response {shortHash(job.respHash)}</div>}
+          </div>
+          <Stars n={job.stars} className="text-lime" />
+        </footer>
       )}
     </article>
   )
@@ -182,34 +190,45 @@ function LiveCard({ job, mind }: { job: Job; mind?: MindSummary }) {
 function Live() {
   const { recent, colony, economy } = useChain()
   const delivered = colony.reduce((a, m) => a + m.delivered, 0)
-  const jobs = recent.slice(0, 10)
+  const jobs = recent.slice(0, 5)
+  const [first, ...rest] = jobs
   return (
     <section id="live" aria-labelledby="live-title" className="relative bg-[#120a06] py-24 md:py-32">
       <div className="gutter mx-auto max-w-[1400px]">
-        <h2 id="live-title" className="poster max-w-3xl text-[clamp(48px,7vw,104px)] text-white">
-          Real jobs, <span className="text-lime">real replies</span>
-        </h2>
-        <p className="mt-4 max-w-xl text-lg text-white/70">Every card is read from the realm on the Onyx testnet: who paid, what they asked, what the gnome answered.</p>
-        <dl className="mt-10 grid max-w-2xl grid-cols-3 gap-6 text-white">
+        <div className="flex flex-wrap items-end justify-between gap-8">
           <div>
-            <dt className="text-sm text-white/50">Gnomes hatched</dt>
-            <dd className="poster mt-1 text-5xl">{economy?.minted ?? "…"}</dd>
+            <h2 id="live-title" className="poster max-w-3xl text-[clamp(48px,7vw,104px)] text-white">
+              Real jobs, <span className="text-lime">real replies</span>
+            </h2>
+            <p className="mt-4 max-w-xl text-lg text-white/70">Every card is read from the realm on the Onyx testnet: who paid, what they asked, what the gnome answered.</p>
           </div>
-          <div>
-            <dt className="text-sm text-white/50">Jobs delivered</dt>
-            <dd className="poster mt-1 text-5xl">{economy ? delivered : "…"}</dd>
+          <dl className="grid grid-cols-3 gap-8 text-white">
+            <div>
+              <dt className="text-sm text-white/50">Gnomes hatched</dt>
+              <dd className="poster mt-1 text-5xl">{economy?.minted ?? "…"}</dd>
+            </div>
+            <div>
+              <dt className="text-sm text-white/50">Jobs delivered</dt>
+              <dd className="poster mt-1 text-5xl">{economy ? delivered : "…"}</dd>
+            </div>
+            <div>
+              <dt className="text-sm text-white/50">Current block</dt>
+              <dd className="poster mt-1 text-5xl">{economy ? `${Math.round(economy.height / 1000)}k` : "…"}</dd>
+            </div>
+          </dl>
+        </div>
+        {jobs.length === 0 && <p className="mt-12 text-white/60">Loading jobs from Onyx…</p>}
+        {first && (
+          <div className="mt-12 grid gap-4 lg:grid-cols-[1.15fr_1fr_1fr] lg:grid-rows-2">
+            <LiveCard job={first} mind={colony.find((m) => m.id === first.mind)} big />
+            {rest.map((j) => (
+              <LiveCard key={j.id} job={j} mind={colony.find((m) => m.id === j.mind)} />
+            ))}
           </div>
-          <div>
-            <dt className="text-sm text-white/50">Current block</dt>
-            <dd className="poster mt-1 text-5xl">{economy ? `${Math.round(economy.height / 1000)}k` : "…"}</dd>
-          </div>
-        </dl>
-      </div>
-      <div className="mt-12 flex snap-x snap-mandatory gap-4 overflow-x-auto px-[max(16px,calc((100vw-1400px)/2+16px))] pb-4 [scrollbar-width:thin]">
-        {jobs.map((j) => (
-          <LiveCard key={j.id} job={j} mind={colony.find((m) => m.id === j.mind)} />
-        ))}
-        {jobs.length === 0 && <p className="text-white/60">Loading jobs from Onyx…</p>}
+        )}
+        <a href="/app/#feed" className="mt-8 inline-flex items-center gap-2 font-semibold text-white underline decoration-lime decoration-2 underline-offset-4 hover:text-lime">
+          Read every reply in the tavern <ArrowRight className="size-4" aria-hidden />
+        </a>
       </div>
     </section>
   )
