@@ -301,7 +301,7 @@ export function createFeltGnome(options: GnomeOptions): Mind3D {
   const eyeHolder = new THREE.Group()
   const ek = (EYE_R.x - EYE_L.x) / (2 * Math.sin(0.33) * Math.cos(0.13) * 0.5)
   eyeHolder.scale.setScalar(ek)
-  eyeHolder.position.set((EYE_L.x + EYE_R.x) / 2, (EYE_L.y + EYE_R.y) / 2 - Math.sin(0.13) * 0.5 * ek, EYE_Z + 0.016 - Math.cos(0.33) * Math.cos(0.13) * 0.5 * ek)
+  eyeHolder.position.set((EYE_L.x + EYE_R.x) / 2, (EYE_L.y + EYE_R.y) / 2 - Math.sin(0.13) * 0.5 * ek, EYE_Z + 0.03 - Math.cos(0.33) * Math.cos(0.13) * 0.5 * ek)
   body.add(eyeHolder)
   const decor = new THREE.Group()
   body.add(decor)
