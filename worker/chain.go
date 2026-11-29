@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/gnolang/gno/gno.land/pkg/gnoclient"
+	"github.com/gnolang/gno/gno.land/pkg/keyscli"
 	"github.com/gnolang/gno/gno.land/pkg/sdk/vm"
 	"github.com/gnolang/gno/tm2/pkg/crypto"
 )
@@ -67,22 +68,30 @@ func (r *Realm) ModelKey() ([]byte, error) {
 	return hex.DecodeString(s)
 }
 
-func (r *Realm) Deliver(job int64, response, text, sig string) (string, error) {
+type Delivered struct {
+	Hash         string
+	GasUsed      int64
+	StorageBytes int64
+	StorageFee   string
+}
+
+func (r *Realm) Deliver(job int64, response, text, sig string) (Delivered, error) {
 	acc, _, err := r.Client.QueryAccount(r.Address)
 	if err != nil {
-		return "", fmt.Errorf("account: %w", err)
+		return Delivered{}, fmt.Errorf("account: %w", err)
 	}
 	cfg := gnoclient.BaseTxCfg{GasFee: r.GasFee, GasWanted: r.Gas, AccountNumber: acc.AccountNumber, SequenceNumber: acc.Sequence}
 	msg := vm.MsgCall{Caller: r.Address, PkgPath: r.Path, Func: "Deliver", Args: []string{strconv.FormatInt(job, 10), response, text, sig}}
 	res, err := r.Client.Call(cfg, msg)
 	if err != nil {
-		return "", fmt.Errorf("deliver %d: %w", job, err)
+		return Delivered{}, fmt.Errorf("deliver %d: %w", job, err)
 	}
 	if res.CheckTx.IsErr() {
-		return "", errors.New("deliver check: " + clip(res.CheckTx.Log, 300))
+		return Delivered{}, errors.New("deliver check: " + clip(res.CheckTx.Log, 300))
 	}
 	if res.DeliverTx.IsErr() {
-		return "", errors.New("deliver: " + clip(res.DeliverTx.Log, 300))
+		return Delivered{}, errors.New("deliver: " + clip(res.DeliverTx.Log, 300))
 	}
-	return hex.EncodeToString(res.Hash), nil
+	bytes, fee, _ := keyscli.GetStorageInfo(res.DeliverTx.Events)
+	return Delivered{Hash: hex.EncodeToString(res.Hash), GasUsed: res.DeliverTx.GasUsed, StorageBytes: bytes, StorageFee: fee.String()}, nil
 }

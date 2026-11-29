@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -65,12 +66,16 @@ func run(once bool) error {
 		return err
 	}
 	signer := gnoclient.SignerFromKeybase{Keybase: kb, Account: name, Password: password, ChainID: env("GNO_CHAIN_ID", "onyx-1")}
+	gas, err := strconv.ParseInt(env("GAS_WANTED", "300000000"), 10, 64)
+	if err != nil || gas <= 0 {
+		return errors.New("GAS_WANTED must be a positive integer")
+	}
 	realm := &Realm{
 		Client:  &gnoclient.Client{Signer: signer, RPCClient: rpc},
 		Path:    env("REALM", "gno.land/r/g1zk3x6hfrdcscf2nzkgymjvcqna0vq5k4m48tj2/hungryminds/v0"),
 		Address: info.GetAddress(),
 		GasFee:  env("GAS_FEE", "60000ugnot"),
-		Gas:     60_000_000,
+		Gas:     gas,
 	}
 	phala := &Phala{Base: env("PHALA_BASE", "https://inference.phala.com/v1"), Key: phalaKey, Client: &http.Client{Timeout: 90 * time.Second}}
 	log.Printf("worker %s on %s, realm %s", info.GetAddress(), signer.ChainID, realm.Path)
@@ -138,10 +143,10 @@ func (w *Worker) handle(ctx context.Context, id int64) error {
 	if err := Check(key, body, response, text, sig); err != nil {
 		return err
 	}
-	hash, err := w.Realm.Deliver(id, response, text, sig)
+	d, err := w.Realm.Deliver(id, response, text, sig)
 	if err != nil {
 		return err
 	}
-	log.Printf("job %d delivered, tx %s", id, hash)
+	log.Printf("job %d delivered, tx %s, gas %d, storage %d bytes (%s)", id, d.Hash, d.GasUsed, d.StorageBytes, d.StorageFee)
 	return nil
 }

@@ -12,25 +12,25 @@ import (
 )
 
 const (
-	HatchPrice    int64 = 1_000_000
-	HatchFood     int64 = 100_000
-	HatchReserve  int64 = 250_000
-	ThoughtCost   int64 = 2_000
-	FoodBar       int64 = 47_500
-	IdlePerDay    int64 = 10
-	RevivePrice   int64 = 100_000
-	JobBlocks     int64 = 600
-	MaxPrompt           = 1000
-	MaxReply            = 2000
-	MaxServices         = 8
-	MaxOpenPerMind      = 20
-	MaxOpenPerBuyer     = 5
-	MinGhostAfter int64 = 180
-	MaxGhostAfter int64 = 30 * 86_400
-	Supply        int64 = 4_000
-	Tones               = 12
-	Variants            = 11
-	Model               = "qwen/qwen3.8-27b"
+	HatchPrice      int64 = 1_000_000
+	HatchFood       int64 = 100_000
+	HatchReserve    int64 = 250_000
+	ThoughtCost     int64 = 2_000
+	FoodBar         int64 = 47_500
+	IdlePerDay      int64 = 10
+	RevivePrice     int64 = 100_000
+	JobBlocks       int64 = 600
+	MaxPrompt             = 1000
+	MaxReply              = 2000
+	MaxServices           = 8
+	MaxOpenPerMind        = 20
+	MaxOpenPerBuyer       = 5
+	MinGhostAfter   int64 = 180
+	MaxGhostAfter   int64 = 30 * 86_400
+	Supply          int64 = 4_000
+	Tones                 = 12
+	Variants              = 11
+	Model                 = "qwen/qwen3.8-27b"
 )
 
 type Look struct {

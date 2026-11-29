@@ -21,7 +21,8 @@ type Job struct {
 	Price     int64
 	Deadline  int64
 	Status    string
-	Reply     string
+	ReplyHash string
+	ReplyAt   int64
 	Stars     int
 }
 
@@ -168,12 +169,18 @@ func Deliver(cur realm, jobID int64, responseBody, signed, signatureHex string) 
 	treasury += j.Price - toOwner
 	credit(responder, ThoughtCost)
 	j.Status = "delivered"
-	j.Reply = reply
+	j.ReplyHash = receipt.HashHex(reply)
+	j.ReplyAt = runtime.ChainHeight()
 	j.Owner = OwnerOf(j.MindID)
 	if m.Food < ThoughtCost {
 		m.AsleepSince = now()
 	}
-	chain.Emit("Deliver", "job", key(jobID), "mind", key(j.MindID))
+	chain.Emit("Deliver", "job", key(jobID), "mind", key(j.MindID), "hash", j.ReplyHash, "reply", reply)
+}
+
+func IsReply(jobID int64, text string) bool {
+	j := mustJob(jobID)
+	return j.Status == "delivered" && j.ReplyHash == receipt.HashHex(text)
 }
 
 func Refund(cur realm, jobID int64) {

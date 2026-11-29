@@ -14,5 +14,5 @@ func main() {
 		addr = os.Args[1]
 	}
 	log.Printf("fake phala on %s", addr)
-	log.Fatal(http.ListenAndServe(addr, &fake.Phala{Priv: fake.TestKey()}))
+	log.Fatal(http.ListenAndServe(addr, &fake.Phala{Priv: fake.TestKey(), Reply: os.Getenv("FAKE_REPLY")}))
 }

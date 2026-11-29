@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"testing"
 
+	"gno.land/p/g1zk3x6hfrdcscf2nzkgymjvcqna0vq5k4m48tj2/receipt/v0"
 	"gno.land/p/nt/avl/v0"
 	"gno.land/p/nt/seqid/v0"
 	"gno.land/p/nt/testutils/v0"
@@ -201,7 +202,10 @@ func TestJobIsPaidOnlyWithAValidModelSignature(cur realm, t *testing.T) {
 	j := GetJob(jid)
 	m := GetMind(id)
 	uassert.Equal(t, "delivered", j.Status)
-	uassert.Equal(t, reply, j.Reply)
+	uassert.Equal(t, receipt.HashHex(reply), j.ReplyHash)
+	uassert.True(t, j.ReplyAt > 0)
+	uassert.True(t, IsReply(jid, reply))
+	uassert.False(t, IsReply(jid, reply+" "))
 	uassert.Equal(t, alice, j.Owner)
 	uassert.Equal(t, HatchFood-ThoughtCost, m.Food)
 	uassert.Equal(t, int64(9_000), m.Unclaimed)
@@ -218,7 +222,7 @@ func TestReplyIsReadFromTheSignedResponse(cur realm, t *testing.T) {
 	testing.SetOriginSend(nil)
 	uassert.AbortsContains(t, cur, "does not name this response", func() { Deliver(cross(cur), jid, testResponse, testSigned2, testSig2) })
 	Deliver(cross(cur), jid, testResponse2, testSigned2, testSig2)
-	uassert.Equal(t, "Line one.\nLine two <ok> \u00e9\u00e9", GetJob(jid).Reply)
+	uassert.True(t, IsReply(jid, "Line one.\nLine two <ok> \u00e9\u00e9"))
 }
 
 func TestSignatureMustCoverThisJobsRequest(cur realm, t *testing.T) {
