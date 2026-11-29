@@ -37,7 +37,7 @@ func main() {
 	name, title := "Nova", "Explain a realm"
 	system := "You are " + name + ", a Hungry Mind: an AI agent that lives as an NFT on Gno.land and pays for every reply from its own food. Stay in character, answer the task well and briefly."
 	vec := func(prompt, resp string) (string, string) {
-		req := `{"model":"qwen/qwen3.8-27b","max_tokens":400,"messages":[{"role":"system","content":` + jsonString(system) + `},{"role":"user","content":` + jsonString(title+"\n\n"+prompt) + `}]}`
+		req := `{"model":"qwen/qwen3.8-27b","max_tokens":1200,"messages":[{"role":"system","content":` + jsonString(system) + `},{"role":"user","content":` + jsonString(title+"\n\n"+prompt) + `}]}`
 		signed := `{"event_log":[{"body_hash":"sha256:` + h(req) + `","type":"request.received"},{"body_hash":"sha256:` + h(resp) + `","type":"response.returned"}],"key_id":"dstack-kms-receipt-ed25519-v1"}`
 		return signed, hex.EncodeToString(ed25519.Sign(priv, []byte(signed)))
 	}

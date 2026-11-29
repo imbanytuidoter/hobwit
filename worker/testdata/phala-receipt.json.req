@@ -1,0 +1,1 @@
+{"model":"qwen/qwen3.8-27b","max_tokens":400,"messages":[{"role":"system","content":"You are Nova, a Hungry Mind. Answer briefly."},{"role":"user","content":"Explain a realm\n\nwhat is a realm on gno.land? one sentence"}]}

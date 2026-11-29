@@ -73,7 +73,7 @@ func run(once bool) error {
 	fee := env("GAS_FEE", strconv.FormatInt((gas+999)/1000, 10)+"ugnot")
 	realm := &Realm{
 		Client:  &gnoclient.Client{Signer: signer, RPCClient: rpc},
-		Path:    env("REALM", "gno.land/r/g1zk3x6hfrdcscf2nzkgymjvcqna0vq5k4m48tj2/hungryminds/v0"),
+		Path:    env("REALM", "gno.land/r/g1zk3x6hfrdcscf2nzkgymjvcqna0vq5k4m48tj2/hungryminds/v2"),
 		Address: info.GetAddress(),
 		GasFee:  fee,
 		Gas:     gas,
