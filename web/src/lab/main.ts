@@ -1,6 +1,7 @@
 import "../index.css"
 import { createShelf, createPreview, type Figure } from "@/three/shelf"
 import { createGnome, type GnomeStyle } from "@/three/gnome"
+import type { SceneKind } from "@/three/scenes"
 import { LOOK_NAMES, TONES } from "@/game/look"
 import type { Look, MoodName } from "@/chain/types"
 
@@ -12,11 +13,12 @@ const SAMPLE: { id: number; name: string; look: Look; mood: MoodName; forSale: b
   { id: 5, name: "Juno", look: { tone: 5, eyes: 8, hat: 8, outfit: 6 }, mood: "full", forSale: true },
 ]
 
-const STYLES: { id: GnomeStyle; label: string; note: string }[] = [
-  { id: "vinyl", label: "Vinyl toy", note: "Glossy collectible figure, clear-coat shine. Matches the current shelf." },
-  { id: "clay", label: "Clay", note: "Soft matte modelling clay, hand-made feel." },
-  { id: "felt", label: "Felt", note: "Fuzzy felt with a sheen, like a plush tavern gnome." },
+const STYLES: { id: SceneKind; label: string; note: string }[] = [
+  { id: "studio", label: "A · Studio", note: "The brand vitrine: violet studio, lime and white pedestals, brass name plaques, lime rim light." },
+  { id: "tavern", label: "B · Tavern shelf", note: "A wooden shelf in a gnome tavern at night: plank wall, warm string lights, soft bokeh, brass plaques." },
+  { id: "toybox", label: "C · Toy box", note: "A designer-toy catalogue: cream sweep, pastel pucks, soft daylight and big soft shadows." },
 ]
+const material: GnomeStyle = "vinyl"
 
 const root = document.getElementById("lab")!
 root.innerHTML = `
@@ -24,10 +26,10 @@ root.innerHTML = `
   <header class="gutter flex flex-wrap items-center gap-3 py-4">
     <span class="poster text-3xl">Gnomind</span>
     <span class="rounded-full border border-white/30 px-3 py-1 font-mono text-xs">gnome lab · sample figures, not chain data</span>
-    <nav class="ml-auto flex flex-wrap gap-2" aria-label="Style" data-styles></nav>
+    <nav class="ml-auto flex flex-wrap gap-2" aria-label="Scene" data-styles></nav>
   </header>
   <section class="gutter">
-    <h1 class="poster text-[clamp(56px,10vw,140px)]">Pick the <span class="text-lime">gnome</span></h1>
+    <h1 class="poster text-[clamp(56px,10vw,140px)]">Pick the <span class="text-lime">shelf</span></h1>
     <p class="mt-2 max-w-xl text-lg text-white/85" data-note></p>
   </section>
   <div class="relative h-[min(62vh,560px)] min-h-[380px] w-full" data-shelf></div>
@@ -42,8 +44,8 @@ root.innerHTML = `
 </main>`
 
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-let style: GnomeStyle = (new URLSearchParams(location.search).get("style") as GnomeStyle) || "vinyl"
-const figure = (): Figure => (o) => createGnome({ ...o, style })
+let style: SceneKind = (new URLSearchParams(location.search).get("scene") as SceneKind) || "studio"
+const figure = (): Figure => (o) => createGnome({ ...o, style: material })
 let shelf: ReturnType<typeof createShelf> = null
 let preview: ReturnType<typeof createPreview> = null
 const look: Look = { tone: 0, eyes: 3, hat: 2, outfit: 1 }
@@ -53,7 +55,8 @@ function mount() {
   preview?.dispose()
   const host = root.querySelector<HTMLElement>("[data-shelf]")!
   host.innerHTML = ""
-  shelf = createShelf(host, reduced, figure())
+  shelf = createShelf(host, reduced, figure(), style)
+  host.style.background = shelf?.background ?? ""
   shelf?.setMinds(SAMPLE)
   shelf?.select(1)
   const ph = root.querySelector<HTMLElement>("[data-preview]")!
@@ -72,7 +75,7 @@ for (const s of STYLES) {
   b.className = "h-11 rounded-full px-5 text-sm font-semibold bg-black/20 aria-pressed:bg-lime aria-pressed:text-ink"
   b.addEventListener("click", () => {
     style = s.id
-    history.replaceState(null, "", `?style=${s.id}`)
+    history.replaceState(null, "", `?scene=${s.id}`)
     mount()
   })
   nav.appendChild(b)

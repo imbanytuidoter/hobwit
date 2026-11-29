@@ -1,12 +1,13 @@
 import * as THREE from "three"
 import { gsap } from "gsap"
 import { HM, type Mind3D, type MoodName as Mood3D, type Stage } from "./mind3d"
+import { buildScene, type SceneKind } from "./scenes"
 import type { Look, MoodName } from "@/chain/types"
 import { TONES } from "@/game/look"
 
 export const look3d = (l: Look) => ({ ...l, tone: TONES[l.tone] ?? "pink" })
 
-export type ShelfMind = { id: number; look: Look; mood: MoodName; forSale: boolean }
+export type ShelfMind = { id: number; look: Look; mood: MoodName; forSale: boolean; name?: string }
 
 export type Shelf = {
   setMinds(list: ShelfMind[]): void
@@ -17,12 +18,11 @@ export type Shelf = {
   anchor(id: number): { x: number; y: number } | null
   onSelect(fn: (id: number) => void): void
   onMove(fn: () => void): void
+  background: string
   dispose(): void
 }
 
 const SPACING = 2.3
-const PEDESTAL = 1.5
-const COLORS = ["#c8f751", "#ffffff"]
 
 export function mood3d(m: MoodName): Mood3D {
   switch (m) {
@@ -91,12 +91,13 @@ function scrap(o: THREE.Object3D) {
   })
 }
 
-export type Figure = (o: { tone: string; eyes: number; hat: number; outfit: number; mood: Mood3D }) => Mind3D
+export type Figure = (o: { tone: string; eyes: number; hat: number; outfit: number; mood: Mood3D; seed?: number }) => Mind3D
 
-export function createShelf(host: HTMLElement, reducedMotion: boolean, figure: Figure = (o) => HM.createMind(o)): Shelf | null {
+export function createShelf(host: HTMLElement, reducedMotion: boolean, figure: Figure = (o) => HM.createMind(o), sceneKind: SceneKind = "studio"): Shelf | null {
   const stage: Stage | null = HM.createStage(host, { fov: 28, position: [0, 3, 14], target: [0, 0.95, 0], reducedMotion })
   if (!stage) return null
   const s = stage
+  const kit = buildScene(sceneKind, s)
   const units: Unit[] = []
   const tweens: gsap.core.Tween[] = []
   let selected = -1
@@ -117,7 +118,7 @@ export function createShelf(host: HTMLElement, reducedMotion: boolean, figure: F
     const n = units.length
     units.forEach((u, i) => {
       const x = (i - (n - 1) / 2) * SPACING
-      u.group.position.set(x, 0, -0.035 * x * x * (tall ? 0.4 : 1))
+      u.group.position.set(x, 0, -0.035 * x * x * (tall ? 0.4 : 1) * kit.curve)
     })
   }
 
@@ -164,6 +165,7 @@ export function createShelf(host: HTMLElement, reducedMotion: boolean, figure: F
   s.onResize(frame)
 
   s.onFrame((t, dt) => {
+    kit.update(t)
     if (Math.abs(wantX - focusX) > 0.0005) applyFocus(focusX + (wantX - focusX) * (1 - Math.exp(-Math.min(dt, 0.1) * 7)))
     for (let i = 0; i < units.length; i++) {
       const m = units[i].mind
@@ -205,6 +207,7 @@ export function createShelf(host: HTMLElement, reducedMotion: boolean, figure: F
   s.start()
 
   return {
+    background: kit.background,
     setMinds(list) {
       const keep = new Map(units.map((u) => [u.id, u]))
       const next: Unit[] = []
@@ -218,9 +221,9 @@ export function createShelf(host: HTMLElement, reducedMotion: boolean, figure: F
         if (!u) {
           const group = new THREE.Group()
           const lift = new THREE.Group()
-          const mind = figure({ ...look3d(m.look), mood: mood3d(m.mood) })
+          const mind = figure({ ...look3d(m.look), mood: mood3d(m.mood), seed: m.id })
           lift.add(mind.group)
-          const base = pedestal(PEDESTAL, COLORS[i % 2])
+          const base = kit.pedestal(i, m.name ?? "")
           group.add(lift, base)
           s.scene.add(group)
           u = { id: m.id, group, lift, mind, base, tag: null, key }
@@ -230,6 +233,9 @@ export function createShelf(host: HTMLElement, reducedMotion: boolean, figure: F
         u.mind.setMood(mood3d(m.mood))
         if (m.forSale && !u.tag) {
           u.tag = saleTag()
+          const [tx, ty, tz, ts] = kit.saleTag
+          u.tag.position.set(tx, ty, tz)
+          u.tag.scale.setScalar(ts)
           u.group.add(u.tag)
         } else if (!m.forSale && u.tag) {
           scrap(u.tag)
@@ -310,6 +316,7 @@ export function createShelf(host: HTMLElement, reducedMotion: boolean, figure: F
       tweens.forEach((t) => t.kill())
       host.removeEventListener("pointerdown", down)
       units.forEach((u) => u.mind.dispose())
+      kit.dispose()
       s.dispose()
     },
   }
