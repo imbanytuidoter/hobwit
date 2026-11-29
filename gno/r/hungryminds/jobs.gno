@@ -127,10 +127,12 @@ func OrderJob(cur realm, id int64, sid int, prompt string) int64 {
 	jid := int64(jobIDs.Next())
 	j := &Job{ID: jid, MindID: id, ServiceID: sid, Buyer: buyer, Prompt: prompt, Price: price, Fee: deliveryFee, Deadline: runtime.ChainHeight() + JobBlocks, Status: "open"}
 	jobs.Set(key(jid), j)
+	jobIndex.Set("m"+key(id)+"/"+key(jid), jid)
+	jobIndex.Set("b"+buyer.String()+"/"+key(jid), jid)
 	j.ReqHash = receipt.HashHex(RequestBody(jid))
 	m.Open++
 	setOpen(buyer, id, openCount(buyer, id)+1)
-	chain.Emit("Order", "job", key(jid), "mind", key(id))
+	chain.Emit("Order", "job", i64(jid), "mind", i64(id))
 	return jid
 }
 
@@ -181,7 +183,7 @@ func Deliver(cur realm, jobID int64, responseBody, signed, signatureHex string, 
 	if m.Food < thoughtCost {
 		m.AsleepSince = now()
 	}
-	chain.Emit("Deliver", "job", key(jobID), "mind", key(j.MindID), "hash", respHash, "response", responseBody)
+	chain.Emit("Deliver", "job", i64(jobID), "mind", i64(j.MindID), "hash", respHash, "response", responseBody)
 }
 
 func IsResponse(jobID int64, responseBody string) bool {
@@ -203,7 +205,7 @@ func Refund(cur realm, jobID int64) {
 	m.Open--
 	setOpen(j.Buyer, j.MindID, openCount(j.Buyer, j.MindID)-1)
 	send(cur, j.Buyer, j.Price+j.Fee)
-	chain.Emit("Refund", "job", key(jobID), "mind", key(j.MindID))
+	chain.Emit("Refund", "job", i64(jobID), "mind", i64(j.MindID))
 }
 
 func Rate(cur realm, jobID int64, stars int) {

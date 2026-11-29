@@ -15,7 +15,7 @@ import (
 )
 
 var (
-	pkgAddr = chain.PackageAddress("gno.land/r/g1zk3x6hfrdcscf2nzkgymjvcqna0vq5k4m48tj2/hungryminds/v2")
+	pkgAddr = chain.PackageAddress("gno.land/r/g1zk3x6hfrdcscf2nzkgymjvcqna0vq5k4m48tj2/hungryminds/v3")
 	alice   = testutils.TestAddress("alice")
 	bob     = testutils.TestAddress("bob")
 	carol   = testutils.TestAddress("carol")
@@ -30,6 +30,7 @@ func reset() {
 	jobs = avl.Tree{}
 	pay = avl.Tree{}
 	openBy = avl.Tree{}
+	jobIndex = avl.Tree{}
 	jobIDs = seqid.ID(0)
 	treasury = 0
 	admin = boss
@@ -393,4 +394,20 @@ func TestPricesAreGovernableAndTheFeeIsFixedAtOrder(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(bob))
 	testing.SetOriginSend(coins(10_000 + DefaultDeliveryFee))
 	uassert.AbortsContains(t, cur, "send exactly 15000", func() { OrderJob(cross(cur), id, 0, "again") })
+}
+
+func TestJSONViewsDescribeTheColony(cur realm, t *testing.T) {
+	id := setup(cur, t)
+	a := order(cur, id, "first \"quoted\"")
+	b := order(cur, id, "second")
+	uassert.True(t, strings.HasPrefix(ColonyJSON(0, 10), `[{"id":`+strconv.FormatInt(id, 10)+`,"name":"Nova"`))
+	m := MindJSON(id)
+	uassert.True(t, contains(m, `"services":[{"id":0,"title":"Explain a realm","price":10000,"live":true}]`))
+	uassert.True(t, contains(m, `"mood":"`))
+	jobsOf := MindJobsJSON(id, 10)
+	uassert.True(t, strings.Index(jobsOf, `"id":`+strconv.FormatInt(b, 10)) < strings.Index(jobsOf, `"id":`+strconv.FormatInt(a, 10)))
+	uassert.True(t, contains(jobsOf, `"prompt":"first \"quoted\""`))
+	uassert.True(t, contains(BuyerJobsJSON(bob, 1), `"id":`+strconv.FormatInt(b, 10)))
+	uassert.Equal(t, "[]", BuyerJobsJSON(carol, 5))
+	uassert.True(t, contains(EconomyJSON(), `"deliveryFee":40000`))
 }

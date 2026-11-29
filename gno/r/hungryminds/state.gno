@@ -83,6 +83,7 @@ var (
 	jobs        avl.Tree
 	pay         avl.Tree
 	openBy      avl.Tree
+	jobIndex    avl.Tree
 	mindIDs     seqid.ID
 	jobIDs      seqid.ID
 )

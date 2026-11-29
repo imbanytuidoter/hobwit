@@ -64,7 +64,7 @@ func Hatch(cur realm, name string, tone, eyes, hat, outfit int) int64 {
 	}
 	minds.Set(key(id), &Mind{ID: id, Name: cleanName(name), Look: look, Food: HatchFood, LastTick: now()})
 	treasury += HatchPrice - HatchFood - HatchReserve
-	chain.Emit("Hatch", "mind", key(id), "owner", who.String())
+	chain.Emit("Hatch", "mind", i64(id), "owner", who.String())
 	return id
 }
 
@@ -96,7 +96,7 @@ func Feed(cur realm, id int64, amount int64) {
 		m.AsleepSince = 0
 		m.LastTick = now()
 	}
-	chain.Emit("Feed", "mind", key(id), "food", strconv.FormatInt(m.Food, 10))
+	chain.Emit("Feed", "mind", i64(id), "food", strconv.FormatInt(m.Food, 10))
 }
 
 func Revive(cur realm, id int64) {
@@ -114,7 +114,7 @@ func Revive(cur realm, id int64) {
 	treasury += fee
 	m.AsleepSince = 0
 	m.LastTick = now()
-	chain.Emit("Revive", "mind", key(id))
+	chain.Emit("Revive", "mind", i64(id))
 }
 
 func Reap(cur realm, id int64) {
@@ -130,7 +130,7 @@ func Reap(cur realm, id int64) {
 	for i := range m.Services {
 		m.Services[i].Live = false
 	}
-	chain.Emit("Ghost", "mind", key(id))
+	chain.Emit("Ghost", "mind", i64(id))
 }
 
 func ClaimEarnings(cur realm, id int64) {
@@ -171,6 +171,7 @@ func List(cur realm, id int64, price int64) {
 		panic("bad price")
 	}
 	m.ForSale = price
+	chain.Emit("List", "mind", i64(id), "price", i64(price))
 }
 
 func Buy(cur realm, id int64) {
@@ -191,5 +192,5 @@ func Buy(cur realm, id int64) {
 		panic(err)
 	}
 	send(cur, seller, amount)
-	chain.Emit("Sale", "mind", key(id), "from", seller.String(), "to", buyer.String())
+	chain.Emit("Sale", "mind", i64(id), "from", seller.String(), "to", buyer.String())
 }
