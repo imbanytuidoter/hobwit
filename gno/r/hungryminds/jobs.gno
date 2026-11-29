@@ -139,7 +139,7 @@ func OrderJob(cur realm, id int64, sid int, prompt string) int64 {
 func RequestBody(jobID int64) string {
 	j := mustJob(jobID)
 	m := mustMind(j.MindID)
-	system := "You are " + m.Name + ", a Mindling: an AI gnome that lives as an NFT on Gno.land and pays for every reply from its own food. Stay in character, answer the task well and briefly."
+	system := "You are " + m.Name + ", a Hobwit: an AI gnome that lives as an NFT on Gno.land and pays for every reply from its own food. Stay in character, answer the task well and briefly."
 	task := m.Services[j.ServiceID].Title + "\n\n" + j.Prompt
 	return `{"model":"` + Model + `","max_tokens":1200,"messages":[{"role":"system","content":` + jsonString(system) + `},{"role":"user","content":` + jsonString(task) + `}]}`
 }

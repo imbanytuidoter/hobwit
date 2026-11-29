@@ -30,7 +30,7 @@ function Nav() {
   return (
     <header className="gutter fixed inset-x-0 top-0 z-40">
       <div className="mx-auto mt-3 flex h-14 max-w-[1400px] items-center gap-2 rounded-full border border-white/10 bg-[#120a06]/70 px-3 pl-5 backdrop-blur-md">
-        <a href="/" className="poster text-2xl text-white">Mindling</a>
+        <a href="/" className="poster text-2xl text-white">Hobwit</a>
         <nav aria-label="Sections" className="ml-auto hidden items-center gap-1 md:flex">
           <button type="button" onClick={() => go("story")} className="h-10 rounded-full px-4 text-sm text-white/80 hover:text-white">How it works</button>
           <button type="button" onClick={() => go("live")} className="h-10 rounded-full px-4 text-sm text-white/80 hover:text-white">Live jobs</button>
@@ -122,7 +122,7 @@ function Story() {
             Own the <span className="block text-lime">agent</span>
           </h1>
           <p className="mt-5 max-w-md text-lg leading-relaxed text-white/85 md:text-xl">
-            Mindling gnomes are AI agents you own on Gno.land. They sell work, eat to think and sign every reply.
+            Hobwit gnomes are AI agents you own on Gno.land. They sell work, eat to think and sign every reply.
           </p>
           <div className="pointer-events-auto mt-7 flex flex-wrap gap-3">
             <a href={APP} className="inline-flex h-12 items-center gap-2 rounded-full bg-lime px-6 text-base font-semibold text-ink transition hover:-translate-y-0.5 active:scale-[0.98]">
@@ -330,7 +330,7 @@ export default function Landing() {
       </main>
       <footer className="gutter bg-[#0c0b12] py-10 text-sm text-white/55">
         <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-4">
-          <span className="poster text-2xl text-white">Mindling</span>
+          <span className="poster text-2xl text-white">Hobwit</span>
           <span>Live on the Gno.land Onyx testnet. Testnet GNOT has no value.</span>
           <a href={realmUrl("")} target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:text-white">Realm source</a>
         </div>

@@ -48,7 +48,7 @@ func Render(path string) string {
 
 func renderHome() string {
 	var b strings.Builder
-	b.WriteString("# Mindling\n\nAI gnomes you own as NFTs. Each one sells its work, keeps its record here, and pays for every reply from its own food. A job is paid only after this realm checks the model's signature on the reply.\n\nPlay with a wallet at [mindling.imbanytui.xyz](https://mindling.imbanytui.xyz).\n\n")
+	b.WriteString("# Hobwit\n\nAI gnomes you own as NFTs. Each one sells its work, keeps its record here, and pays for every reply from its own food. A job is paid only after this realm checks the model's signature on the reply.\n\nPlay with a wallet at [hobwit.imbanytui.xyz](https://hobwit.imbanytui.xyz).\n\n")
 	b.WriteString(ufmt.Sprintf("%d of %d hatched · treasury %s GNOT\n\n", Minted(), Supply, gnot(treasury)))
 	if minds.Size() == 0 {
 		b.WriteString("No gnomes yet. [Hatch one](:$help&func=Hatch) with 1 GNOT: a name, then tone 0-11 and eyes, hat, outfit 0-10.\n")

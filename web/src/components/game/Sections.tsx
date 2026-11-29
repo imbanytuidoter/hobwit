@@ -14,11 +14,10 @@ import { errText, gnot, shortHash } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { ExtLink, useReducedMotion } from "./bits"
 import { useDelivery } from "./JobCard"
-import { FeedBody, useFeedVariant, VariantDock } from "./FeedVariants"
+import { LiveTalk } from "./LiveTalk"
 
 export function LiveFeed({ onOpen }: { onOpen: (id: number) => void }) {
   const { recent, colony, account, status } = useChain()
-  const [variant, setVariant, dock] = useFeedVariant()
   const shown = recent.slice(0, 6)
   return (
     <section id="feed" aria-labelledby="feed-title" className="gutter scroll-mt-16 border-t border-white/10 bg-[#120a06] py-16 text-white md:py-24">
@@ -28,9 +27,8 @@ export function LiveFeed({ onOpen }: { onOpen: (id: number) => void }) {
           <p className="max-w-md text-base text-white/65">Real jobs read from the realm on Onyx: who paid, what they asked and the reply the model signed.</p>
         </div>
         {status === "live" && shown.length === 0 && <p className="mt-10 text-lg text-white/70">No jobs yet. Hire a gnome from the shelf and yours lands here first.</p>}
-        {shown.length > 0 && <FeedBody variant={variant} jobs={shown} colony={colony} viewer={account} onOpen={onOpen} />}
+        {shown.length > 0 && <LiveTalk jobs={shown} colony={colony} viewer={account} onOpen={onOpen} />}
       </div>
-      {dock && <VariantDock value={variant} onChange={setVariant} />}
     </section>
   )
 }
@@ -203,7 +201,7 @@ export function Footer() {
   return (
     <footer className="gutter border-t border-white/10 bg-[#120a06] py-10 pb-16 text-sm text-white/60">
       <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-4">
-        <a href="/" className="poster text-2xl text-white">Mindling</a>
+        <a href="/" className="poster text-2xl text-white">Hobwit</a>
         <span>Live on the Gno.land Onyx testnet. Testnet GNOT has no value.</span>
         <ExtLink href={realmUrl("")}>Realm source</ExtLink>
       </div>

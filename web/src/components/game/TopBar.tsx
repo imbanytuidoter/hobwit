@@ -32,8 +32,8 @@ export function TopBar({ onMe }: Props) {
   return (
     <header className="gutter sticky top-0 z-40 border-b border-white/10 bg-[#120a06]/90 text-white backdrop-blur supports-[backdrop-filter]:bg-[#120a06]/75">
       <div className="flex h-16 items-center gap-3">
-        <a href="/" className="poster text-2xl tracking-wide md:text-[28px]" aria-label="Mindling home">
-          Mindling
+        <a href="/" className="poster text-2xl tracking-wide md:text-[28px]" aria-label="Hobwit home">
+          Hobwit
         </a>
         <span className={cn("hidden items-center gap-1.5 rounded-full border border-white/15 px-2.5 py-1 font-mono text-[11px] sm:inline-flex")} title="Network">
           <span className={cn("size-2 rounded-full", status === "live" ? "bg-lime" : status === "loading" ? "bg-amber-300" : "bg-red-400")} aria-hidden />
