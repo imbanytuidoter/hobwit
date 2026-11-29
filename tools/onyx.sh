@@ -3,7 +3,7 @@ export PATH=$HOME/opt/gnobin:$PATH
 K=$HOME/.config/hungry-minds-gno
 A=g1zk3x6hfrdcscf2nzkgymjvcqna0vq5k4m48tj2
 R=https://rpc.onyx.testnets.gno.land:443
-RECEIPT=gno.land/p/$A/receipt/v0
+RECEIPT=gno.land/p/$A/receipt/v1
 REALM=gno.land/r/$A/hungryminds/v0
 ROOT=/root/hungry-minds-gno/gno
 tx() { gnokey maketx "$@" -gas-fee 100000ugnot -gas-wanted 60000000 -broadcast -chainid onyx-1 -remote $R -insecure-password-stdin -home $K/gnokey deploy < $K/deploy.password 2>&1 | grep -E "^(OK|ERROR|DATA|GAS USED|STORAGE DELTA|STORAGE FEE|TOTAL TX COST|TX HASH|INFO)|panic|rror" | head -8; }

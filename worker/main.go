@@ -66,15 +66,16 @@ func run(once bool) error {
 		return err
 	}
 	signer := gnoclient.SignerFromKeybase{Keybase: kb, Account: name, Password: password, ChainID: env("GNO_CHAIN_ID", "onyx-1")}
-	gas, err := strconv.ParseInt(env("GAS_WANTED", "300000000"), 10, 64)
+	gas, err := strconv.ParseInt(env("GAS_WANTED", "20000000"), 10, 64)
 	if err != nil || gas <= 0 {
 		return errors.New("GAS_WANTED must be a positive integer")
 	}
+	fee := env("GAS_FEE", strconv.FormatInt((gas+999)/1000, 10)+"ugnot")
 	realm := &Realm{
 		Client:  &gnoclient.Client{Signer: signer, RPCClient: rpc},
 		Path:    env("REALM", "gno.land/r/g1zk3x6hfrdcscf2nzkgymjvcqna0vq5k4m48tj2/hungryminds/v0"),
 		Address: info.GetAddress(),
-		GasFee:  env("GAS_FEE", "60000ugnot"),
+		GasFee:  fee,
 		Gas:     gas,
 	}
 	phala := &Phala{Base: env("PHALA_BASE", "https://inference.phala.com/v1"), Key: phalaKey, Client: &http.Client{Timeout: 90 * time.Second}}
@@ -143,7 +144,7 @@ func (w *Worker) handle(ctx context.Context, id int64) error {
 	if err := Check(key, body, response, text, sig); err != nil {
 		return err
 	}
-	d, err := w.Realm.Deliver(id, response, text, sig)
+	d, err := w.Realm.Deliver(id, response, text, sig, strings.Index(text, "sha256:"+hashHex(body)), strings.Index(text, "sha256:"+hashHex(response)))
 	if err != nil {
 		return err
 	}

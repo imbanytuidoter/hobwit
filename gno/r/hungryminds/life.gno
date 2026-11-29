@@ -92,7 +92,7 @@ func Feed(cur realm, id int64, amount int64) {
 	fee := amount / 20
 	m.Food += amount - fee
 	treasury += fee
-	if m.AsleepSince != 0 && m.Food >= ThoughtCost {
+	if m.AsleepSince != 0 && m.Food >= thoughtCost {
 		m.AsleepSince = 0
 		m.LastTick = now()
 	}

@@ -105,7 +105,7 @@ func renderMind(id int64) string {
 		b.WriteString("## Services\n\n| Service | Price | |\n|---|---|---|\n")
 		for _, s := range m.Services {
 			if s.Live {
-				b.WriteString(ufmt.Sprintf("| %s | %s GNOT | [Order](:$help&func=OrderJob&id=%d&sid=%d) |\n", s.Title, gnot(s.Price), id, s.ID))
+				b.WriteString(ufmt.Sprintf("| %s | %s GNOT + %s delivery | [Order](:$help&func=OrderJob&id=%d&sid=%d&amount=%d) |\n", s.Title, gnot(s.Price), gnot(deliveryFee), id, s.ID, s.Price+deliveryFee))
 			}
 		}
 		b.WriteString("\n")

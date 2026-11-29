@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"strings"
 )
 
 var (
@@ -21,21 +20,29 @@ func HashHex(body string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-func Verify(publicKey []byte, signed, signatureHex, requestBody, responseBody string) error {
+func names(signed, hash string, at int) bool {
+	want := "sha256:" + hash
+	return at >= 0 && at+len(want) <= len(signed) && signed[at:at+len(want)] == want
+}
+
+func Verify(publicKey []byte, signed, signatureHex, requestHash string, requestAt int, responseHash string, responseAt int) error {
 	if len(publicKey) != 32 {
 		return ErrBadKey
 	}
-	sig, err := hex.DecodeString(strings.TrimPrefix(signatureHex, "0x"))
+	if len(signatureHex) > 1 && signatureHex[:2] == "0x" {
+		signatureHex = signatureHex[2:]
+	}
+	sig, err := hex.DecodeString(signatureHex)
 	if err != nil || len(sig) != 64 {
 		return ErrBadSignature
 	}
 	if !ed25519.Verify(publicKey, []byte(signed), sig) {
 		return ErrForged
 	}
-	if !strings.Contains(signed, "sha256:"+HashHex(requestBody)) {
+	if !names(signed, requestHash, requestAt) {
 		return ErrNoRequest
 	}
-	if !strings.Contains(signed, "sha256:"+HashHex(responseBody)) {
+	if !names(signed, responseHash, responseAt) {
 		return ErrNoResponse
 	}
 	return nil

@@ -75,13 +75,13 @@ type Delivered struct {
 	StorageFee   string
 }
 
-func (r *Realm) Deliver(job int64, response, text, sig string) (Delivered, error) {
+func (r *Realm) Deliver(job int64, response, text, sig string, requestAt, responseAt int) (Delivered, error) {
 	acc, _, err := r.Client.QueryAccount(r.Address)
 	if err != nil {
 		return Delivered{}, fmt.Errorf("account: %w", err)
 	}
 	cfg := gnoclient.BaseTxCfg{GasFee: r.GasFee, GasWanted: r.Gas, AccountNumber: acc.AccountNumber, SequenceNumber: acc.Sequence}
-	msg := vm.MsgCall{Caller: r.Address, PkgPath: r.Path, Func: "Deliver", Args: []string{strconv.FormatInt(job, 10), response, text, sig}}
+	msg := vm.MsgCall{Caller: r.Address, PkgPath: r.Path, Func: "Deliver", Args: []string{strconv.FormatInt(job, 10), response, text, sig, strconv.Itoa(requestAt), strconv.Itoa(responseAt)}}
 	res, err := r.Client.Call(cfg, msg)
 	if err != nil {
 		return Delivered{}, fmt.Errorf("deliver %d: %w", job, err)

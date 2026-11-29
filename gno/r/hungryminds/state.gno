@@ -12,25 +12,28 @@ import (
 )
 
 const (
-	HatchPrice      int64 = 1_000_000
-	HatchFood       int64 = 100_000
-	HatchReserve    int64 = 250_000
-	ThoughtCost     int64 = 2_000
-	FoodBar         int64 = 47_500
-	IdlePerDay      int64 = 10
-	RevivePrice     int64 = 100_000
-	JobBlocks       int64 = 600
-	MaxPrompt             = 1000
-	MaxReply              = 2000
-	MaxServices           = 8
-	MaxOpenPerMind        = 20
-	MaxOpenPerBuyer       = 5
-	MinGhostAfter   int64 = 180
-	MaxGhostAfter   int64 = 30 * 86_400
-	Supply          int64 = 4_000
-	Tones                 = 12
-	Variants              = 11
-	Model                 = "qwen/qwen3.8-27b"
+	HatchPrice         int64 = 1_000_000
+	HatchFood          int64 = 100_000
+	HatchReserve       int64 = 250_000
+	DefaultThoughtCost int64 = 2_000
+	MaxThoughtCost     int64 = 100_000
+	DefaultDeliveryFee int64 = 40_000
+	MaxDeliveryFee     int64 = 1_000_000
+	FoodBar            int64 = 47_500
+	IdlePerDay         int64 = 10
+	RevivePrice        int64 = 100_000
+	JobBlocks          int64 = 600
+	MaxPrompt                = 1000
+	MaxResponse              = 16_000
+	MaxServices              = 8
+	MaxOpenPerMind           = 20
+	MaxOpenPerBuyer          = 5
+	MinGhostAfter      int64 = 180
+	MaxGhostAfter      int64 = 30 * 86_400
+	Supply             int64 = 4_000
+	Tones                    = 12
+	Variants                 = 11
+	Model                    = "qwen/qwen3.8-27b"
 )
 
 type Look struct {
@@ -67,19 +70,21 @@ type Mind struct {
 }
 
 var (
-	admin      address
-	responder  address
-	modelKey   []byte
-	treasury   int64
-	ghostAfter int64 = MaxGhostAfter
-	nft        *grc721.Token
-	ledger     *grc721.PrivateLedger
-	minds      avl.Tree
-	jobs       avl.Tree
-	pay        avl.Tree
-	openBy     avl.Tree
-	mindIDs    seqid.ID
-	jobIDs     seqid.ID
+	admin       address
+	responder   address
+	modelKey    []byte
+	treasury    int64
+	ghostAfter  int64 = MaxGhostAfter
+	thoughtCost int64 = DefaultThoughtCost
+	deliveryFee int64 = DefaultDeliveryFee
+	nft         *grc721.Token
+	ledger      *grc721.PrivateLedger
+	minds       avl.Tree
+	jobs        avl.Tree
+	pay         avl.Tree
+	openBy      avl.Tree
+	mindIDs     seqid.ID
+	jobIDs      seqid.ID
 )
 
 func init(cur realm) {
@@ -116,7 +121,7 @@ func burned(m *Mind, at int64) (int64, int64) {
 		return 0, m.LastTick
 	}
 	n := (at - m.LastTick) / idleInterval()
-	return n * ThoughtCost, m.LastTick + n*idleInterval()
+	return n * thoughtCost, m.LastTick + n*idleInterval()
 }
 
 func touch(m *Mind) {
@@ -130,7 +135,7 @@ func touch(m *Mind) {
 		treasury += cost
 		m.LastTick = tick
 	}
-	if !m.Ghost && m.AsleepSince == 0 && m.Food < ThoughtCost {
+	if !m.Ghost && m.AsleepSince == 0 && m.Food < thoughtCost {
 		m.AsleepSince = at
 	}
 }
@@ -151,7 +156,7 @@ func Mood(id int64) string {
 	}
 	f := FoodNow(id)
 	switch {
-	case m.AsleepSince != 0 || f < ThoughtCost:
+	case m.AsleepSince != 0 || f < thoughtCost:
 		return "asleep"
 	case f*100 >= FoodBar*80:
 		return "full"
@@ -171,7 +176,7 @@ func Reapable(id int64) bool {
 	asleep := m.AsleepSince
 	if asleep == 0 {
 		cost, _ := burned(m, now())
-		if m.Food-cost >= ThoughtCost {
+		if m.Food-cost >= thoughtCost {
 			return false
 		}
 		asleep = now()
@@ -216,3 +221,7 @@ func checkLook(l Look) {
 		panic("look out of range")
 	}
 }
+
+func ThoughtCost() int64 { return thoughtCost }
+
+func DeliveryFee() int64 { return deliveryFee }

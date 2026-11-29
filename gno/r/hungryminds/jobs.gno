@@ -7,23 +7,24 @@ import (
 	"strconv"
 	"strings"
 
-	"gno.land/p/g1zk3x6hfrdcscf2nzkgymjvcqna0vq5k4m48tj2/receipt/v0"
-	"gno.land/p/onbloc/json/v0"
+	"gno.land/p/g1zk3x6hfrdcscf2nzkgymjvcqna0vq5k4m48tj2/receipt/v1"
 )
 
 type Job struct {
-	ID        int64
-	MindID    int64
-	ServiceID int
-	Buyer     address
-	Owner     address
-	Prompt    string
-	Price     int64
-	Deadline  int64
-	Status    string
-	ReplyHash string
-	ReplyAt   int64
-	Stars     int
+	ID          int64
+	MindID      int64
+	ServiceID   int
+	Buyer       address
+	Owner       address
+	Prompt      string
+	Price       int64
+	Fee         int64
+	Deadline    int64
+	Status      string
+	ReqHash     string
+	RespHash    string
+	DeliveredAt int64
+	Stars       int
 }
 
 func mustJob(id int64) *Job {
@@ -66,7 +67,7 @@ func Publish(cur realm, id int64, title string, price int64) int {
 	if len(title) == 0 || len(title) > 60 {
 		panic("a title is 1 to 60 characters")
 	}
-	if price < ThoughtCost*5 {
+	if price < thoughtCost*5 {
 		panic("price too low")
 	}
 	sid := len(m.Services)
@@ -80,7 +81,7 @@ func SetService(cur realm, id int64, sid int, price int64, live bool) {
 	if sid < 0 || sid >= len(m.Services) {
 		panic("no such service")
 	}
-	if price < ThoughtCost*5 {
+	if price < thoughtCost*5 {
 		panic("price too low")
 	}
 	if live && m.Ghost {
@@ -105,13 +106,13 @@ func OrderJob(cur realm, id int64, sid int, prompt string) int64 {
 		panic("this service is not on offer")
 	}
 	price := m.Services[sid].Price
-	buyer := paid(cur, price)
+	buyer := paid(cur, price+deliveryFee)
 	owner := OwnerOf(id)
 	if buyer == owner {
 		panic("you cannot order from your own Mind")
 	}
 	touch(m)
-	if m.Ghost || m.AsleepSince != 0 || m.Food < ThoughtCost {
+	if m.Ghost || m.AsleepSince != 0 || m.Food < thoughtCost {
 		panic("this Mind is asleep: feed it first")
 	}
 	if len(prompt) == 0 || len(prompt) > MaxPrompt {
@@ -124,7 +125,9 @@ func OrderJob(cur realm, id int64, sid int, prompt string) int64 {
 		panic("you have 5 open jobs with this Mind")
 	}
 	jid := int64(jobIDs.Next())
-	jobs.Set(key(jid), &Job{ID: jid, MindID: id, ServiceID: sid, Buyer: buyer, Prompt: prompt, Price: price, Deadline: runtime.ChainHeight() + JobBlocks, Status: "open"})
+	j := &Job{ID: jid, MindID: id, ServiceID: sid, Buyer: buyer, Prompt: prompt, Price: price, Fee: deliveryFee, Deadline: runtime.ChainHeight() + JobBlocks, Status: "open"}
+	jobs.Set(key(jid), j)
+	j.ReqHash = receipt.HashHex(RequestBody(jid))
 	m.Open++
 	setOpen(buyer, id, openCount(buyer, id)+1)
 	chain.Emit("Order", "job", key(jid), "mind", key(id))
@@ -139,7 +142,7 @@ func RequestBody(jobID int64) string {
 	return `{"model":"` + Model + `","max_tokens":400,"messages":[{"role":"system","content":` + jsonString(system) + `},{"role":"user","content":` + jsonString(task) + `}]}`
 }
 
-func Deliver(cur realm, jobID int64, responseBody, signed, signatureHex string) {
+func Deliver(cur realm, jobID int64, responseBody, signed, signatureHex string, requestAt, responseAt int) {
 	if responder == "" || caller(cur) != responder {
 		panic("only the approved responder delivers")
 	}
@@ -150,16 +153,19 @@ func Deliver(cur realm, jobID int64, responseBody, signed, signatureHex string) 
 	if runtime.ChainHeight() > j.Deadline {
 		panic("job is past its deadline")
 	}
-	if err := receipt.Verify(modelKey, signed, signatureHex, RequestBody(jobID), responseBody); err != nil {
+	if len(responseBody) > MaxResponse {
+		panic("the response is too long")
+	}
+	respHash := receipt.HashHex(responseBody)
+	if err := receipt.Verify(modelKey, signed, signatureHex, j.ReqHash, requestAt, respHash, responseAt); err != nil {
 		panic(err)
 	}
-	reply := replyText(responseBody)
 	m := mustMind(j.MindID)
 	touch(m)
-	if m.Food < ThoughtCost {
+	if m.Food < thoughtCost {
 		panic("this Mind is asleep")
 	}
-	m.Food -= ThoughtCost
+	m.Food -= thoughtCost
 	m.Thoughts++
 	m.Delivered++
 	m.Open--
@@ -167,20 +173,20 @@ func Deliver(cur realm, jobID int64, responseBody, signed, signatureHex string) 
 	toOwner := j.Price * 9 / 10
 	m.Unclaimed += toOwner
 	treasury += j.Price - toOwner
-	credit(responder, ThoughtCost)
+	credit(responder, thoughtCost+j.Fee)
 	j.Status = "delivered"
-	j.ReplyHash = receipt.HashHex(reply)
-	j.ReplyAt = runtime.ChainHeight()
+	j.RespHash = respHash
+	j.DeliveredAt = runtime.ChainHeight()
 	j.Owner = OwnerOf(j.MindID)
-	if m.Food < ThoughtCost {
+	if m.Food < thoughtCost {
 		m.AsleepSince = now()
 	}
-	chain.Emit("Deliver", "job", key(jobID), "mind", key(j.MindID), "hash", j.ReplyHash, "reply", reply)
+	chain.Emit("Deliver", "job", key(jobID), "mind", key(j.MindID), "hash", respHash, "response", responseBody)
 }
 
-func IsReply(jobID int64, text string) bool {
+func IsResponse(jobID int64, responseBody string) bool {
 	j := mustJob(jobID)
-	return j.Status == "delivered" && j.ReplyHash == receipt.HashHex(text)
+	return j.Status == "delivered" && j.RespHash == receipt.HashHex(responseBody)
 }
 
 func Refund(cur realm, jobID int64) {
@@ -196,7 +202,7 @@ func Refund(cur realm, jobID int64) {
 	m.Refunded++
 	m.Open--
 	setOpen(j.Buyer, j.MindID, openCount(j.Buyer, j.MindID)-1)
-	send(cur, j.Buyer, j.Price)
+	send(cur, j.Buyer, j.Price+j.Fee)
 	chain.Emit("Refund", "job", key(jobID), "mind", key(j.MindID))
 }
 
@@ -239,6 +245,28 @@ func SetModelKey(cur realm, keyHex string) {
 	chain.Emit("ModelKey", "key", keyHex)
 }
 
+func SetThoughtCost(cur realm, amount int64) {
+	if caller(cur) != admin {
+		panic("admin only")
+	}
+	if amount <= 0 || amount > MaxThoughtCost {
+		panic("between 1 and 100000 ugnot")
+	}
+	thoughtCost = amount
+	chain.Emit("ThoughtCost", "ugnot", strconv.FormatInt(amount, 10))
+}
+
+func SetDeliveryFee(cur realm, amount int64) {
+	if caller(cur) != admin {
+		panic("admin only")
+	}
+	if amount < 0 || amount > MaxDeliveryFee {
+		panic("between 0 and 1000000 ugnot")
+	}
+	deliveryFee = amount
+	chain.Emit("DeliveryFee", "ugnot", strconv.FormatInt(amount, 10))
+}
+
 func SetGhostAfter(cur realm, seconds int64) {
 	if caller(cur) != admin {
 		panic("admin only")
@@ -252,6 +280,16 @@ func SetGhostAfter(cur realm, seconds int64) {
 func ModelKey() string { return hex.EncodeToString(modelKey) }
 
 func jsonString(s string) string {
+	clean := true
+	for i := 0; i < len(s); i++ {
+		if c := s[i]; c < 0x20 || c == '"' || c == '\\' {
+			clean = false
+			break
+		}
+	}
+	if clean {
+		return `"` + s + `"`
+	}
 	var b strings.Builder
 	b.WriteByte('"')
 	for _, r := range s {
@@ -269,48 +307,6 @@ func jsonString(s string) string {
 	}
 	b.WriteByte('"')
 	return b.String()
-}
-
-func replyText(responseBody string) string {
-	root, err := json.Unmarshal([]byte(responseBody))
-	if err != nil {
-		panic("the signed response is not JSON")
-	}
-	choices, err := root.GetKey("choices")
-	if err != nil {
-		panic("the signed response has no choices")
-	}
-	first, err := choices.GetIndex(0)
-	if err != nil {
-		panic("the signed response has no choices")
-	}
-	msg, err := first.GetKey("message")
-	if err != nil {
-		panic("the signed response has no message")
-	}
-	node, err := msg.GetKey("content")
-	if err != nil {
-		panic("the signed response has no content")
-	}
-	text, err := node.GetString()
-	if err != nil {
-		panic("the signed response has no text")
-	}
-	if i := strings.LastIndex(text, "</think>"); i >= 0 {
-		text = text[i+len("</think>"):]
-	}
-	text = strings.TrimSpace(text)
-	if text == "" {
-		panic("the model returned an empty reply")
-	}
-	if len(text) > MaxReply {
-		cut := MaxReply
-		for cut > 0 && (text[cut]&0xC0) == 0x80 {
-			cut--
-		}
-		text = text[:cut]
-	}
-	return text
 }
 
 func OpenJobs(limit int) string {

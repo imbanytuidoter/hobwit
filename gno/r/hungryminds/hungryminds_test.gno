@@ -4,9 +4,10 @@ import (
 	"chain"
 	"chain/banker"
 	"strconv"
+	"strings"
 	"testing"
 
-	"gno.land/p/g1zk3x6hfrdcscf2nzkgymjvcqna0vq5k4m48tj2/receipt/v0"
+	"gno.land/p/g1zk3x6hfrdcscf2nzkgymjvcqna0vq5k4m48tj2/receipt/v1"
 	"gno.land/p/nt/avl/v0"
 	"gno.land/p/nt/seqid/v0"
 	"gno.land/p/nt/testutils/v0"
@@ -22,8 +23,6 @@ var (
 	boss    = testutils.TestAddress("boss")
 )
 
-const reply = "I am Nova. I eat thoughts."
-
 const blocksPerDay = 86_400 / 5
 
 func reset() {
@@ -37,6 +36,8 @@ func reset() {
 	responder = ""
 	modelKey = nil
 	ghostAfter = MaxGhostAfter
+	thoughtCost = DefaultThoughtCost
+	deliveryFee = DefaultDeliveryFee
 }
 
 func coins(n int64) chain.Coins {
@@ -67,8 +68,17 @@ func setup(cur realm, t *testing.T) int64 {
 
 func order(cur realm, id int64, prompt string) int64 {
 	testing.SetRealm(testing.NewUserRealm(bob))
-	testing.SetOriginSend(coins(10_000))
+	testing.SetOriginSend(coins(10_000 + DefaultDeliveryFee))
 	return OrderJob(cross(cur), id, 0, prompt)
+}
+
+func offsets(jid int64, resp, signed string) (int, int) {
+	return strings.Index(signed, "sha256:"+GetJob(jid).ReqHash), strings.Index(signed, "sha256:"+receipt.HashHex(resp))
+}
+
+func deliver(cur realm, jid int64, resp, signed, sig string) {
+	ra, sa := offsets(jid, resp, signed)
+	Deliver(cross(cur), jid, resp, signed, sig, ra, sa)
 }
 
 func TestHatchMintsAnNFTWithFoodAndLook(cur realm, t *testing.T) {
@@ -103,12 +113,12 @@ func TestIdleBurnTenThoughtsADayGoesToTreasury(cur realm, t *testing.T) {
 	id := setup(cur, t)
 	before := Treasury()
 	testing.SkipHeights(blocksPerDay)
-	uassert.Equal(t, HatchFood-10*ThoughtCost, FoodNow(id))
+	uassert.Equal(t, HatchFood-10*ThoughtCost(), FoodNow(id))
 	testing.SetRealm(testing.NewUserRealm(bob))
 	testing.SetOriginSend(coins(1_000))
 	Feed(cross(cur), id, 1_000)
-	uassert.Equal(t, HatchFood-10*ThoughtCost+950, GetMind(id).Food)
-	uassert.Equal(t, before+10*ThoughtCost+50, Treasury())
+	uassert.Equal(t, HatchFood-10*ThoughtCost()+950, GetMind(id).Food)
+	uassert.Equal(t, before+10*ThoughtCost()+50, Treasury())
 }
 
 func TestNeglectPutsItToSleepAndFeedingWakesIt(cur realm, t *testing.T) {
@@ -116,7 +126,7 @@ func TestNeglectPutsItToSleepAndFeedingWakesIt(cur realm, t *testing.T) {
 	testing.SkipHeights(blocksPerDay * 6)
 	uassert.Equal(t, "asleep", Mood(id))
 	testing.SetRealm(testing.NewUserRealm(bob))
-	testing.SetOriginSend(coins(10_000))
+	testing.SetOriginSend(coins(10_000 + DefaultDeliveryFee))
 	uassert.AbortsContains(t, cur, "asleep", func() { OrderJob(cross(cur), id, 0, "hi") })
 	testing.SetOriginSend(coins(47_500))
 	Feed(cross(cur), id, 47_500)
@@ -180,7 +190,7 @@ func TestServicesBelongToTheOwner(cur realm, t *testing.T) {
 	uassert.AbortsContains(t, cur, "price too low", func() { Publish(cross(cur), id, "x", 1) })
 	SetService(cross(cur), id, 0, 10_000, false)
 	testing.SetRealm(testing.NewUserRealm(bob))
-	testing.SetOriginSend(coins(10_000))
+	testing.SetOriginSend(coins(10_000 + DefaultDeliveryFee))
 	uassert.AbortsContains(t, cur, "not on offer", func() { OrderJob(cross(cur), id, 0, "hi") })
 }
 
@@ -192,37 +202,42 @@ func TestJobIsPaidOnlyWithAValidModelSignature(cur realm, t *testing.T) {
 
 	testing.SetRealm(testing.NewUserRealm(carol))
 	testing.SetOriginSend(nil)
-	uassert.AbortsContains(t, cur, "approved responder", func() { Deliver(cross(cur), jid, testResponse, testSigned, testSig) })
+	uassert.AbortsContains(t, cur, "approved responder", func() { deliver(cur, jid, testResponse, testSigned, testSig) })
 
 	testing.SetRealm(testing.NewUserRealm(worker))
-	uassert.AbortsContains(t, cur, "signature does not match", func() { Deliver(cross(cur), jid, testResponse, testSigned, "00"+testSig[2:]) })
+	uassert.AbortsContains(t, cur, "signature does not match", func() { deliver(cur, jid, testResponse, testSigned, "00"+testSig[2:]) })
 
 	before := Treasury()
-	Deliver(cross(cur), jid, testResponse, testSigned, testSig)
+	deliver(cur, jid, testResponse, testSigned, testSig)
 	j := GetJob(jid)
 	m := GetMind(id)
 	uassert.Equal(t, "delivered", j.Status)
-	uassert.Equal(t, receipt.HashHex(reply), j.ReplyHash)
-	uassert.True(t, j.ReplyAt > 0)
-	uassert.True(t, IsReply(jid, reply))
-	uassert.False(t, IsReply(jid, reply+" "))
+	uassert.Equal(t, receipt.HashHex(testResponse), j.RespHash)
+	uassert.True(t, j.DeliveredAt > 0)
+	uassert.True(t, IsResponse(jid, testResponse))
+	uassert.False(t, IsResponse(jid, testResponse+" "))
 	uassert.Equal(t, alice, j.Owner)
-	uassert.Equal(t, HatchFood-ThoughtCost, m.Food)
+	uassert.Equal(t, HatchFood-ThoughtCost(), m.Food)
 	uassert.Equal(t, int64(9_000), m.Unclaimed)
 	uassert.Equal(t, before+1_000, Treasury())
-	uassert.Equal(t, ThoughtCost, Owed(worker))
+	uassert.Equal(t, ThoughtCost()+DefaultDeliveryFee, Owed(worker))
 	uassert.Equal(t, int64(0), m.Open)
-	uassert.AbortsContains(t, cur, "not open", func() { Deliver(cross(cur), jid, testResponse, testSigned, testSig) })
+	uassert.AbortsContains(t, cur, "not open", func() { deliver(cur, jid, testResponse, testSigned, testSig) })
 }
 
-func TestReplyIsReadFromTheSignedResponse(cur realm, t *testing.T) {
+func TestSignedHashesMustSitAtTheGivenOffsets(cur realm, t *testing.T) {
 	id := setup(cur, t)
 	jid := order(cur, id, "say two lines")
 	testing.SetRealm(testing.NewUserRealm(worker))
 	testing.SetOriginSend(nil)
-	uassert.AbortsContains(t, cur, "does not name this response", func() { Deliver(cross(cur), jid, testResponse, testSigned2, testSig2) })
-	Deliver(cross(cur), jid, testResponse2, testSigned2, testSig2)
-	uassert.True(t, IsReply(jid, "Line one.\nLine two <ok> \u00e9\u00e9"))
+	uassert.AbortsContains(t, cur, "does not name this response", func() { deliver(cur, jid, testResponse, testSigned2, testSig2) })
+	ra, sa := offsets(jid, testResponse2, testSigned2)
+	uassert.AbortsContains(t, cur, "does not name this request", func() { Deliver(cross(cur), jid, testResponse2, testSigned2, testSig2, ra+1, sa) })
+	uassert.AbortsContains(t, cur, "does not name this response", func() { Deliver(cross(cur), jid, testResponse2, testSigned2, testSig2, ra, sa-1) })
+	uassert.AbortsContains(t, cur, "does not name this response", func() { Deliver(cross(cur), jid, testResponse2, testSigned2, testSig2, ra, len(testSigned2)-10) })
+	uassert.AbortsContains(t, cur, "does not name this request", func() { Deliver(cross(cur), jid, testResponse2, testSigned2, testSig2, -1, sa) })
+	Deliver(cross(cur), jid, testResponse2, testSigned2, testSig2, ra, sa)
+	uassert.True(t, IsResponse(jid, testResponse2))
 }
 
 func TestSignatureMustCoverThisJobsRequest(cur realm, t *testing.T) {
@@ -230,7 +245,7 @@ func TestSignatureMustCoverThisJobsRequest(cur realm, t *testing.T) {
 	jid := order(cur, id, "something else")
 	testing.SetRealm(testing.NewUserRealm(worker))
 	testing.SetOriginSend(nil)
-	uassert.AbortsContains(t, cur, "does not name this request", func() { Deliver(cross(cur), jid, testResponse, testSigned, testSig) })
+	uassert.AbortsContains(t, cur, "does not name this request", func() { deliver(cur, jid, testResponse, testSigned, testSig) })
 }
 
 func TestDeliveryAfterDeadlineIsRefusedAndRefunded(cur realm, t *testing.T) {
@@ -239,10 +254,10 @@ func TestDeliveryAfterDeadlineIsRefusedAndRefunded(cur realm, t *testing.T) {
 	uassert.AbortsContains(t, cur, "deadline has not passed", func() { Refund(cross(cur), jid) })
 	testing.SkipHeights(JobBlocks + 1)
 	testing.SetRealm(testing.NewUserRealm(worker))
-	uassert.AbortsContains(t, cur, "past its deadline", func() { Deliver(cross(cur), jid, testResponse, testSigned, testSig) })
+	uassert.AbortsContains(t, cur, "past its deadline", func() { deliver(cur, jid, testResponse, testSigned, testSig) })
 	before := balance(bob)
 	Refund(cross(cur), jid)
-	uassert.Equal(t, before+10_000, balance(bob))
+	uassert.Equal(t, before+10_000+DefaultDeliveryFee, balance(bob))
 	uassert.Equal(t, int64(1), GetMind(id).Refunded)
 	uassert.Equal(t, int64(0), GetMind(id).Open)
 }
@@ -250,13 +265,13 @@ func TestDeliveryAfterDeadlineIsRefusedAndRefunded(cur realm, t *testing.T) {
 func TestOrderLimits(cur realm, t *testing.T) {
 	id := setup(cur, t)
 	testing.SetRealm(testing.NewUserRealm(alice))
-	testing.SetOriginSend(coins(10_000))
+	testing.SetOriginSend(coins(10_000 + DefaultDeliveryFee))
 	uassert.AbortsContains(t, cur, "your own Mind", func() { OrderJob(cross(cur), id, 0, "hi") })
 	for i := 0; i < MaxOpenPerBuyer; i++ {
 		order(cur, id, "hi")
 	}
 	testing.SetRealm(testing.NewUserRealm(bob))
-	testing.SetOriginSend(coins(10_000))
+	testing.SetOriginSend(coins(10_000 + DefaultDeliveryFee))
 	uassert.AbortsContains(t, cur, "5 open jobs", func() { OrderJob(cross(cur), id, 0, "hi") })
 	uassert.AbortsContains(t, cur, "1 to 1000", func() { OrderJob(cross(cur), id, 0, "") })
 }
@@ -268,7 +283,7 @@ func TestBuyerRatesOnce(cur realm, t *testing.T) {
 	testing.SetOriginSend(nil)
 	uassert.AbortsContains(t, cur, "only a delivered", func() { Rate(cross(cur), jid, 5) })
 	testing.SetRealm(testing.NewUserRealm(worker))
-	Deliver(cross(cur), jid, testResponse, testSigned, testSig)
+	deliver(cur, jid, testResponse, testSigned, testSig)
 	testing.SetRealm(testing.NewUserRealm(carol))
 	uassert.AbortsContains(t, cur, "only the buyer", func() { Rate(cross(cur), jid, 5) })
 	testing.SetRealm(testing.NewUserRealm(bob))
@@ -283,7 +298,7 @@ func TestSaleMovesEverythingAndPaysTheSeller(cur realm, t *testing.T) {
 	jid := order(cur, id, "who are you?")
 	testing.SetRealm(testing.NewUserRealm(worker))
 	testing.SetOriginSend(nil)
-	Deliver(cross(cur), jid, testResponse, testSigned, testSig)
+	deliver(cur, jid, testResponse, testSigned, testSig)
 
 	testing.SetRealm(testing.NewUserRealm(bob))
 	uassert.AbortsContains(t, cur, "only the owner", func() { List(cross(cur), id, 500_000) })
@@ -298,7 +313,7 @@ func TestSaleMovesEverythingAndPaysTheSeller(cur realm, t *testing.T) {
 	m := GetMind(id)
 	uassert.Equal(t, carol, OwnerOf(id))
 	uassert.Equal(t, sellerBefore+500_000+9_000, balance(alice))
-	uassert.Equal(t, HatchFood-ThoughtCost, m.Food)
+	uassert.Equal(t, HatchFood-ThoughtCost(), m.Food)
 	uassert.Equal(t, int64(1), m.Delivered)
 	uassert.Equal(t, 1, len(m.Services))
 	uassert.Equal(t, int64(0), m.Unclaimed)
@@ -313,15 +328,15 @@ func TestOwnerClaimsEarningsButNeverTheFood(cur realm, t *testing.T) {
 	jid := order(cur, id, "who are you?")
 	testing.SetRealm(testing.NewUserRealm(worker))
 	testing.SetOriginSend(nil)
-	Deliver(cross(cur), jid, testResponse, testSigned, testSig)
+	deliver(cur, jid, testResponse, testSigned, testSig)
 	wBefore := balance(worker)
 	Withdraw(cross(cur))
-	uassert.Equal(t, wBefore+ThoughtCost, balance(worker))
+	uassert.Equal(t, wBefore+ThoughtCost()+DefaultDeliveryFee, balance(worker))
 	before := balance(alice)
 	testing.SetRealm(testing.NewUserRealm(alice))
 	ClaimEarnings(cross(cur), id)
 	uassert.Equal(t, before+9_000, balance(alice))
-	uassert.Equal(t, HatchFood-ThoughtCost, GetMind(id).Food)
+	uassert.Equal(t, HatchFood-ThoughtCost(), GetMind(id).Food)
 	uassert.AbortsContains(t, cur, "nothing to claim", func() { ClaimEarnings(cross(cur), id) })
 }
 
@@ -336,6 +351,7 @@ func TestRenderShowsTheColonyAndAMind(cur realm, t *testing.T) {
 
 func TestJSONStringEscapes(t *testing.T) {
 	uassert.Equal(t, `"q\"b\\s\u000a"`, jsonString("q\"b\\s\n"))
+	uassert.Equal(t, `"plain é <ok>"`, jsonString("plain é <ok>"))
 }
 
 func contains(s, sub string) bool {
@@ -354,6 +370,27 @@ func TestOpenJobsListsOnlyOpenOnes(cur realm, t *testing.T) {
 	uassert.Equal(t, strconv.FormatInt(b, 10)+","+strconv.FormatInt(a, 10), OpenJobs(10))
 	testing.SetRealm(testing.NewUserRealm(worker))
 	testing.SetOriginSend(nil)
-	Deliver(cross(cur), a, testResponse, testSigned, testSig)
+	deliver(cur, a, testResponse, testSigned, testSig)
 	uassert.Equal(t, strconv.FormatInt(b, 10), OpenJobs(10))
+}
+
+func TestPricesAreGovernableAndTheFeeIsFixedAtOrder(cur realm, t *testing.T) {
+	id := setup(cur, t)
+	jid := order(cur, id, "who are you?")
+	testing.SetRealm(testing.NewUserRealm(alice))
+	uassert.AbortsContains(t, cur, "admin only", func() { SetDeliveryFee(cross(cur), 1) })
+	uassert.AbortsContains(t, cur, "admin only", func() { SetThoughtCost(cross(cur), 1) })
+	testing.SetRealm(testing.NewUserRealm(boss))
+	uassert.AbortsContains(t, cur, "between 1 and", func() { SetThoughtCost(cross(cur), MaxThoughtCost+1) })
+	uassert.AbortsContains(t, cur, "between 0 and", func() { SetDeliveryFee(cross(cur), -1) })
+	SetDeliveryFee(cross(cur), 5_000)
+	SetThoughtCost(cross(cur), 3_000)
+	uassert.Equal(t, int64(5_000), DeliveryFee())
+	testing.SetRealm(testing.NewUserRealm(worker))
+	deliver(cur, jid, testResponse, testSigned, testSig)
+	uassert.Equal(t, int64(3_000)+DefaultDeliveryFee, Owed(worker))
+	uassert.Equal(t, HatchFood-3_000, GetMind(id).Food)
+	testing.SetRealm(testing.NewUserRealm(bob))
+	testing.SetOriginSend(coins(10_000 + DefaultDeliveryFee))
+	uassert.AbortsContains(t, cur, "send exactly 15000", func() { OrderJob(cross(cur), id, 0, "again") })
 }
