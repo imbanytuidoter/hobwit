@@ -162,11 +162,11 @@ export function createStory(host: HTMLElement, reducedMotion: boolean) {
       camLook.x *= 0.12
       camPos.x *= 0.3
       const k = Math.min(1, p / 0.14)
-      const lift = 0.85 * (1 - k) - 0.75 * k
+      const lift = 1.25 * (1 - k) - 1.15 * k
       camLook.y += lift
       camPos.y += lift
       const away = camPos.clone().sub(camLook)
-      camPos.copy(camLook).add(away.multiplyScalar(1.6))
+      camPos.copy(camLook).add(away.multiplyScalar(1.4 + 0.25 * k))
     }
   }
 
