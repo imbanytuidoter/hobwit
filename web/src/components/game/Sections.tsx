@@ -13,30 +13,24 @@ import { LOOK_NAMES, TONE_TILE, TONES } from "@/game/look"
 import { errText, gnot, shortHash } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { ExtLink, useReducedMotion } from "./bits"
-import { JobCard, useDelivery } from "./JobCard"
+import { useDelivery } from "./JobCard"
+import { FeedBody, useFeedVariant, VariantDock } from "./FeedVariants"
 
 export function LiveFeed({ onOpen }: { onOpen: (id: number) => void }) {
   const { recent, colony, account, status } = useChain()
+  const [variant, setVariant, dock] = useFeedVariant()
   const shown = recent.slice(0, 6)
   return (
     <section id="feed" aria-labelledby="feed-title" className="gutter scroll-mt-16 border-t border-white/10 bg-[#120a06] py-16 text-white md:py-24">
       <div className="mx-auto max-w-[1400px]">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <h2 id="feed-title" className="poster text-[clamp(44px,6.5vw,92px)]">Fresh off <span className="text-lime">the chain</span></h2>
-          <p className="max-w-md text-base text-white/65">Real jobs read from the realm on Onyx: who paid, what they asked and the reply the model signed. Tap a gnome to hire it.</p>
+          <p className="max-w-md text-base text-white/65">Real jobs read from the realm on Onyx: who paid, what they asked and the reply the model signed.</p>
         </div>
         {status === "live" && shown.length === 0 && <p className="mt-10 text-lg text-white/70">No jobs yet. Hire a gnome from the shelf and yours lands here first.</p>}
-        <div className="mt-10 gap-5 sm:columns-2 xl:columns-3">
-          {shown.map((j) => {
-            const m = colony.find((c) => c.id === j.mind)
-            return (
-              <div key={j.id} className="parchment relative mb-5 break-inside-avoid rounded-2xl shadow-[0_24px_50px_-24px_rgba(0,0,0,0.9)] [&_article]:border-0">
-                <JobCard job={j} mind={m} viewer={account} showMind onOpenMind={() => onOpen(j.mind)} />
-              </div>
-            )
-          })}
-        </div>
+        {shown.length > 0 && <FeedBody variant={variant} jobs={shown} colony={colony} viewer={account} onOpen={onOpen} />}
       </div>
+      {dock && <VariantDock value={variant} onChange={setVariant} />}
     </section>
   )
 }
