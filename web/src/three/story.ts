@@ -1,4 +1,5 @@
 import * as THREE from "three"
+import { createCoinKit } from "./coin"
 import { gsap } from "gsap"
 import { HM, type Mind3D } from "./mind3d"
 import { buildScene } from "./scenes"
@@ -108,9 +109,14 @@ export function createStory(host: HTMLElement, reducedMotion: boolean) {
   rim.position.y = 0.7
   const jarBase = new THREE.Mesh(g(new THREE.CylinderGeometry(0.3, 0.3, 0.03, 32)), glass.material as THREE.Material)
   jar.add(glass, rim, jarBase)
-  jar.position.set(-1.25, 0, 0.75)
+  jar.position.set(1.25, 0, 0.72)
   s.scene.add(jar)
-  const coins: THREE.Object3D[] = []
+  type Coin = { obj: THREE.Group; vy: number; rest: number; spin: THREE.Vector3; tilt: [number, number]; wait: number; landed: boolean }
+  const coinKit = createCoinKit()
+  const coins: Coin[] = []
+  const MAX_COINS = 30
+  let jarKick = 0
+  let firstClink = false
 
   const parchment = new THREE.Group()
   const sheetTex = t(parchmentTexture(["request sha256:", "  9f3a…c41e", "response sha256:", "  4c4c…b1cd", "signer ed25519:", "  c9bd…f34e", "", "checked by the realm"]))
@@ -129,7 +135,7 @@ export function createStory(host: HTMLElement, reducedMotion: boolean) {
   seal.position.set(0.32, -0.52, 0.12)
   seal.scale.setScalar(0.001)
   parchment.add(seal)
-  parchment.position.set(1.3, -1.4, 1.05)
+  parchment.position.set(1.4, -1.4, 1.42)
   parchment.rotation.set(-0.08, -0.32, -0.04)
   parchment.visible = false
   s.scene.add(parchment)
@@ -185,6 +191,7 @@ export function createStory(host: HTMLElement, reducedMotion: boolean) {
   })
 
   let last = -1
+  let lastSig = ""
   function beatAt(p: number) {
     let b = -1
     BEATS.forEach((x, i) => {
@@ -193,29 +200,100 @@ export function createStory(host: HTMLElement, reducedMotion: boolean) {
     return b
   }
 
+  function restFor(i: number) {
+    return 0.03 + Math.floor(i / 3) * 0.017 + Math.random() * 0.006
+  }
+
   function dropCoins() {
-    if (!hero || reducedMotion) return
-    for (let k = 0; k < 5; k++) {
-      const coin = HM.makeCoin()
-      coin.position.set(jar.position.x + (Math.random() - 0.5) * 0.15, 3.6 + k * 0.35, jar.position.z + (Math.random() - 0.5) * 0.15)
-      coin.scale.setScalar(0.8)
-      s.scene.add(coin)
+    if (!hero) return
+    firstClink = false
+    for (let k = 0; k < 6; k++) {
+      while (coins.length >= MAX_COINS) removeCoin(coins[0])
+      const obj = coinKit.make()
+      const a = Math.random() * Math.PI * 2
+      const r = Math.sqrt(Math.random()) * 0.13
+      obj.position.set(jar.position.x + Math.cos(a) * r, 2.2 + k * 0.12, jar.position.z + Math.sin(a) * r)
+      obj.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI * 2, Math.random() * Math.PI)
+      const coin: Coin = {
+        obj,
+        vy: -0.4,
+        rest: restFor(coins.length),
+        spin: new THREE.Vector3((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 14),
+        tilt: [(Math.random() - 0.5) * 0.35, (Math.random() - 0.5) * 0.35],
+        wait: reducedMotion ? 0 : k * 0.14,
+        landed: false,
+      }
+      if (reducedMotion) settle(coin, true)
+      obj.visible = coin.wait <= 0
+      s.scene.add(obj)
       coins.push(coin)
-      track(gsap.to(coin.rotation, { x: Math.PI * 4, y: Math.PI * 3, duration: 1.3 }))
-      track(gsap.to(coin.position, { y: 0.12 + coins.length * 0.035, duration: 0.9 + k * 0.12, ease: "bounce.out" }))
     }
-    track(gsap.delayedCall(0.8, () => hero?.mind.poke(5)))
+  }
+
+  function wrap(a: number) {
+    return Math.atan2(Math.sin(a), Math.cos(a))
+  }
+
+  function settle(c: Coin, snap: boolean) {
+    c.landed = true
+    c.obj.position.y = c.rest
+    const fx = Math.abs(wrap(c.obj.rotation.x)) > Math.PI / 2 ? Math.PI : 0
+    const tx = fx + c.tilt[0]
+    const tz = c.tilt[1]
+    if (snap) c.obj.rotation.set(tx, c.obj.rotation.y, tz)
+    else {
+      c.obj.rotation.x = wrap(c.obj.rotation.x)
+      c.obj.rotation.z = wrap(c.obj.rotation.z)
+      c.tilt = [tx, tz]
+    }
+  }
+
+  function stepCoins(dt: number, time: number) {
+    for (const c of coins) {
+      if (c.wait > 0) {
+        c.wait -= dt
+        if (c.wait <= 0) c.obj.visible = true
+        continue
+      }
+      if (c.landed) {
+        c.obj.rotation.x += (c.tilt[0] - c.obj.rotation.x) * Math.min(1, dt * 12)
+        c.obj.rotation.z += (c.tilt[1] - c.obj.rotation.z) * Math.min(1, dt * 12)
+        continue
+      }
+      c.vy -= 9.8 * dt
+      c.obj.position.y += c.vy * dt
+      c.obj.rotation.x += c.spin.x * dt
+      c.obj.rotation.y += c.spin.y * dt
+      c.obj.rotation.z += c.spin.z * dt
+      if (c.obj.position.y <= c.rest) {
+        c.obj.position.y = c.rest
+        jarKick = Math.min(0.05, jarKick + 0.018)
+        if (!firstClink) {
+          firstClink = true
+          hero?.mind.poke(5)
+        }
+        if (c.vy < -1.4) {
+          c.vy = -c.vy * 0.28
+          c.spin.multiplyScalar(0.45)
+        } else settle(c, false)
+      }
+    }
+    if (jarKick > 0.0005) {
+      jar.rotation.z = Math.sin(time * 34) * jarKick
+      jarKick *= Math.exp(-dt * 7)
+    } else if (jar.rotation.z !== 0) jar.rotation.z = 0
+  }
+
+  function removeCoin(c: Coin) {
+    s.scene.remove(c.obj)
+    const i = coins.indexOf(c)
+    if (i >= 0) coins.splice(i, 1)
   }
 
   function clearCoins() {
-    coins.splice(0).forEach((c) => {
-      s.scene.remove(c)
-      c.traverse((n) => {
-        const mesh = n as THREE.Mesh
-        mesh.geometry?.dispose()
-        ;(mesh.material as THREE.Material | undefined)?.dispose()
-      })
-    })
+    while (coins.length) removeCoin(coins[0])
+    jarKick = 0
+    jar.rotation.z = 0
   }
 
   function sign(on: boolean) {
@@ -262,6 +340,7 @@ export function createStory(host: HTMLElement, reducedMotion: boolean) {
 
   s.onFrame((time, dt) => {
     kit.update(time)
+    stepCoins(Math.min(dt, 0.1), time)
     for (const u of units) {
       u.mind.update(time, dt)
       const turn = (u === hero ? 0 : -u.group.position.x * 0.08) + pointerX * 0.3
@@ -278,6 +357,10 @@ export function createStory(host: HTMLElement, reducedMotion: boolean) {
 
   return {
     setGnomes(list: StoryGnome[], heroId: number, owners?: [string, string]) {
+      const sig = JSON.stringify([heroId, owners ?? null, list.slice(0, 5).map((x) => [x.id, x.name, x.look, x.mood])])
+      if (sig === lastSig) return
+      lastSig = sig
+      clearCoins()
       units.forEach((u) => {
         u.mind.dispose()
         s.scene.remove(u.group)
@@ -324,6 +407,7 @@ export function createStory(host: HTMLElement, reducedMotion: boolean) {
       tweens.forEach((x) => x.kill())
       window.removeEventListener("pointermove", move)
       clearCoins()
+      coinKit.dispose()
       units.forEach((u) => u.mind.dispose())
       kit.dispose()
       plaqueTex?.dispose()

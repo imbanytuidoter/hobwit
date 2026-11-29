@@ -1,4 +1,5 @@
 import * as THREE from "three"
+import { createCoinKit } from "./coin"
 import { gsap } from "gsap"
 import { HM, type Mind3D, type MoodName as Mood3D, type Stage } from "./mind3d"
 import { buildScene, type SceneKind } from "./scenes"
@@ -98,6 +99,7 @@ export function createShelf(host: HTMLElement, reducedMotion: boolean, figure: F
   const stage: Stage | null = HM.createStage(host, { fov: 28, position: [0, 3, 14], target: [0, 0.95, 0], reducedMotion })
   if (!stage) return null
   const s = stage
+  const coinKit = createCoinKit()
   const kit = buildScene(sceneKind, s)
   const units: Unit[] = []
   const tweens: gsap.core.Tween[] = []
@@ -273,17 +275,19 @@ export function createShelf(host: HTMLElement, reducedMotion: boolean, figure: F
       if (i < 0 || reducedMotion) return
       const u = units[i]
       for (let k = 0; k < 4; k++) {
-        const coin = HM.makeCoin()
-        coin.position.set(u.group.position.x + (k - 1.5) * 0.25, 4.2 + k * 0.4, u.group.position.z + 0.6)
+        const coin = coinKit.make()
+        coin.scale.setScalar(1.6)
+        coin.position.set(u.group.position.x + (k - 1.5) * 0.3, 4.2 + k * 0.4, u.group.position.z + 0.75)
+        coin.rotation.set(0, Math.random() * Math.PI, 0.25)
         s.scene.add(coin)
-        track(gsap.to(coin.rotation, { y: Math.PI * 6, duration: 1.4 }))
+        track(gsap.to(coin.rotation, { x: Math.PI * 6, duration: 1.1 + k * 0.12, ease: "power2.out" }))
         track(
           gsap.to(coin.position, {
-            y: 0.15,
+            y: 0.22,
             duration: 1 + k * 0.12,
             ease: "bounce.out",
             onComplete: () => {
-              track(gsap.to(coin.scale, { x: 0.01, y: 0.01, z: 0.01, duration: 0.35, delay: 0.5, onComplete: () => scrap(coin) }))
+              track(gsap.to(coin.scale, { x: 0.01, y: 0.01, z: 0.01, duration: 0.35, delay: 0.5, onComplete: () => { coin.parent?.remove(coin) } }))
             },
           }),
         )
@@ -319,6 +323,7 @@ export function createShelf(host: HTMLElement, reducedMotion: boolean, figure: F
       host.removeEventListener("pointerdown", down)
       units.forEach((u) => u.mind.dispose())
       kit.dispose()
+      coinKit.dispose()
       s.dispose()
     },
   }
