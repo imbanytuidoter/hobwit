@@ -31,4 +31,6 @@ GNOMCP_BIN=/path/to/gnomcp node tools/gnomcp/hire.mjs '[
 | `OrderJob(5, 0, …)` with send 60000ugnot | job 8, tx `d95143e7f2b693eaecc6b37c0795ccad032e61ab7bddd3e1dfeea6be9cf415c5`, height 1522754 |
 | `JobJSON(8)` | `status: delivered` at height 1522756, reqHash `e97e97b4…`, respHash `087f3a43…` |
 
+Juno's reply, from the `Deliver` event: *"A room with no walls, yet it holds every drink, a hearth without fire, yet it warms every brink…"*
+
 The Hobwit worker answered in a Phala TEE and the realm accepted the signed reply two blocks after the order.
