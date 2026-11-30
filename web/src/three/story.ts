@@ -3,7 +3,7 @@ import { COIN_RADIUS, COIN_THICK, createCoinKit } from "./coin"
 import { restHeight, spotInJar, type Placed } from "./pile"
 import { gsap } from "gsap"
 import { HM, type Mind3D } from "./mind3d"
-import { buildScene } from "./scenes"
+import { buildScene, plaqueTexture } from "./scenes"
 import { createGnome } from "./gnome"
 import { look3d, mood3d } from "./shelf"
 import type { Look, MoodName } from "@/chain/types"
@@ -63,25 +63,6 @@ function parchmentTexture(lines: string[]) {
     g.font = "500 22px 'JetBrains Mono', monospace"
     g.fillStyle = "#5a3a14"
     lines.forEach((l, i) => g.fillText(l, 44, 150 + i * 40))
-  })
-}
-
-function plaqueTexture(top: string, bottom: string) {
-  return canvasTexture(512, 160, (g) => {
-    const grad = g.createLinearGradient(0, 0, 0, 160)
-    grad.addColorStop(0, "#f6d77a")
-    grad.addColorStop(0.5, "#d8a93c")
-    grad.addColorStop(1, "#b98a26")
-    g.fillStyle = grad
-    g.beginPath()
-    g.roundRect(4, 4, 504, 152, 18)
-    g.fill()
-    g.fillStyle = "#3b2508"
-    g.textAlign = "center"
-    g.font = "400 64px Tanker, Impact, sans-serif"
-    g.fillText(top.toUpperCase().slice(0, 12), 256, 78)
-    g.font = "600 26px 'JetBrains Mono', monospace"
-    g.fillText(bottom, 256, 128)
   })
 }
 
@@ -160,15 +141,17 @@ export function createStory(host: HTMLElement, reducedMotion: boolean) {
   parchment.visible = false
   s.scene.add(parchment)
 
-  const ownerPlaque = new THREE.Mesh(g(new THREE.PlaneGeometry(1.0, 0.31)), m(new THREE.MeshPhysicalMaterial({ roughness: 0.35, metalness: 0.4, clearcoat: 0.6 })))
-  ownerPlaque.position.set(0, -0.06, 1.38)
+  const ownerPlaque = new THREE.Mesh(g(new THREE.PlaneGeometry(1.14, 0.354)), m(new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0.2, emissive: 0xffffff, emissiveIntensity: 0.45 })))
+  ownerPlaque.position.set(0, -0.07, 1.43)
   s.scene.add(ownerPlaque)
   let plaqueTex: THREE.Texture | null = null
   const setPlaque = (name: string, owner: string) => {
     plaqueTex?.dispose()
-    plaqueTex = plaqueTexture(name, owner)
-    ;(ownerPlaque.material as THREE.MeshPhysicalMaterial).map = plaqueTex
-    ;(ownerPlaque.material as THREE.MeshPhysicalMaterial).needsUpdate = true
+    plaqueTex = plaqueTexture(name, owner, 1024, 318)
+    const mat = ownerPlaque.material as THREE.MeshStandardMaterial
+    mat.map = plaqueTex
+    mat.emissiveMap = plaqueTex
+    mat.needsUpdate = true
   }
 
   const camPos = new THREE.Vector3()

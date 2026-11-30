@@ -54,26 +54,119 @@ function woodTexture(base: string, dark: string, seed: number) {
   }, true)
 }
 
-function plaqueTexture(name: string) {
-  return canvasTexture(256, 64, (g) => {
-    const grad = g.createLinearGradient(0, 0, 0, 64)
-    grad.addColorStop(0, "#f6d77a")
-    grad.addColorStop(0.5, "#d8a93c")
-    grad.addColorStop(1, "#b98a26")
-    g.fillStyle = grad
-    g.beginPath()
-    g.roundRect(2, 2, 252, 60, 10)
-    g.fill()
-    g.strokeStyle = "rgba(90,60,10,0.6)"
-    g.lineWidth = 3
-    g.stroke()
-    g.fillStyle = "#3b2508"
-    g.font = "400 40px Tanker, Impact, sans-serif"
-    g.textAlign = "center"
-    g.textBaseline = "middle"
-    g.fillText(name.toUpperCase().slice(0, 12), 128, 35)
-  })
+const PLAQUE_FONT = "Tanker, Impact, sans-serif"
+
+function fitFont(g: CanvasRenderingContext2D, text: string, size: number, maxWidth: number, family: string) {
+  let s = size
+  g.font = `400 ${s}px ${family}`
+  while (s > 12 && g.measureText(text).width > maxWidth) {
+    s -= 4
+    g.font = `400 ${s}px ${family}`
+  }
+  return s
 }
+
+function screw(g: CanvasRenderingContext2D, x: number, y: number, r: number, turn: number) {
+  const head = g.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r)
+  head.addColorStop(0, "#fff1b8")
+  head.addColorStop(0.55, "#c9962e")
+  head.addColorStop(1, "#6e4a12")
+  g.fillStyle = head
+  g.beginPath()
+  g.arc(x, y, r, 0, Math.PI * 2)
+  g.fill()
+  g.strokeStyle = "rgba(40,22,4,0.85)"
+  g.lineWidth = r * 0.28
+  g.beginPath()
+  g.moveTo(x - Math.cos(turn) * r * 0.7, y - Math.sin(turn) * r * 0.7)
+  g.lineTo(x + Math.cos(turn) * r * 0.7, y + Math.sin(turn) * r * 0.7)
+  g.stroke()
+}
+
+export function drawPlaque(g: CanvasRenderingContext2D, w: number, h: number, name: string, sub?: string) {
+  const enamel = g.createLinearGradient(0, 0, 0, h)
+  enamel.addColorStop(0, "#2e1a0d")
+  enamel.addColorStop(1, "#160b05")
+  g.fillStyle = enamel
+  g.fillRect(0, 0, w, h)
+  const glow = g.createRadialGradient(w / 2, h * 0.2, 0, w / 2, h * 0.2, w * 0.55)
+  glow.addColorStop(0, "rgba(255,200,120,0.14)")
+  glow.addColorStop(1, "rgba(255,200,120,0)")
+  g.fillStyle = glow
+  g.fillRect(0, 0, w, h)
+  const inset = h * 0.09
+  g.strokeStyle = "#c9962e"
+  g.lineWidth = h * 0.022
+  g.beginPath()
+  g.roundRect(inset, inset, w - inset * 2, h - inset * 2, h * 0.12)
+  g.stroke()
+  const r = h * 0.085
+  screw(g, inset * 2.6, h / 2, r, 0.6)
+  screw(g, w - inset * 2.6, h / 2, r, 2.1)
+  const label = name.toUpperCase().slice(0, 12)
+  const maxText = w - inset * 7.5
+  const nameY = sub ? h * 0.44 : h * 0.52
+  const size = fitFont(g, label, sub ? h * 0.46 : h * 0.74, maxText, PLAQUE_FONT)
+  g.textAlign = "center"
+  g.textBaseline = "alphabetic"
+  const baseline = nameY + size * 0.36
+  g.fillStyle = "rgba(0,0,0,0.75)"
+  g.fillText(label, w / 2, baseline + h * 0.025)
+  const gold = g.createLinearGradient(0, baseline - size * 0.8, 0, baseline)
+  gold.addColorStop(0, "#fff6cc")
+  gold.addColorStop(0.5, "#ffd264")
+  gold.addColorStop(1, "#b77d1e")
+  g.fillStyle = gold
+  g.fillText(label, w / 2, baseline)
+  const dot = (x: number) => {
+    g.save()
+    g.translate(x, nameY)
+    g.rotate(Math.PI / 4)
+    g.fillStyle = "#c9962e"
+    g.fillRect(-h * 0.03, -h * 0.03, h * 0.06, h * 0.06)
+    g.restore()
+  }
+  const textW = g.measureText(label).width
+  dot(w / 2 - textW / 2 - h * 0.12)
+  dot(w / 2 + textW / 2 + h * 0.12)
+  if (sub) {
+    g.font = `600 ${Math.round(h * 0.15)}px 'JetBrains Mono', ui-monospace, monospace`
+    g.fillStyle = "#e9c98a"
+    g.fillText(sub, w / 2, h * 0.8)
+  }
+}
+
+export function plaqueTexture(name: string, sub?: string, w = 1024, h = 256) {
+  const t = canvasTexture(w, h, (g) => drawPlaque(g, w, h, name, sub))
+  t.anisotropy = 8
+  const redraw = () => {
+    const c = t.image as HTMLCanvasElement
+    drawPlaque(c.getContext("2d")!, w, h, name, sub)
+    t.needsUpdate = true
+  }
+  document.fonts?.load(`400 64px ${PLAQUE_FONT}`).then(redraw, () => undefined)
+  return t
+}
+
+function roundedRect(w: number, h: number, r: number) {
+  const s = new THREE.Shape()
+  s.moveTo(-w / 2 + r, -h / 2)
+  s.lineTo(w / 2 - r, -h / 2)
+  s.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r)
+  s.lineTo(w / 2, h / 2 - r)
+  s.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2)
+  s.lineTo(-w / 2 + r, h / 2)
+  s.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r)
+  s.lineTo(-w / 2, -h / 2 + r)
+  s.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2)
+  return s
+}
+
+const PLAQUE_W = 0.9
+const PLAQUE_H = 0.24
+const PLAQUE_DEPTH = 0.018
+const PLAQUE_BEVEL = 0.012
+const PLAQUE_RIM = 0.026
 
 function softSprite(color: string) {
   return canvasTexture(64, 64, (g) => {
@@ -114,8 +207,15 @@ function tracker() {
 }
 
 function plaque(T: ReturnType<typeof tracker>, name: string) {
-  const m = new THREE.Mesh(T.g(new THREE.PlaneGeometry(0.9, 0.225)), T.m(new THREE.MeshPhysicalMaterial({ map: T.t(plaqueTexture(name)), roughness: 0.35, metalness: 0.4, clearcoat: 0.6 })))
-  return m
+  const g = new THREE.Group()
+  const plate = new THREE.ExtrudeGeometry(roundedRect(PLAQUE_W, PLAQUE_H, 0.05), { depth: PLAQUE_DEPTH, bevelEnabled: true, bevelThickness: PLAQUE_BEVEL, bevelSize: PLAQUE_BEVEL, bevelSegments: 3, curveSegments: 8 })
+  const brass = new THREE.Mesh(T.g(plate), T.m(new THREE.MeshPhysicalMaterial({ color: new THREE.Color("#d9a441").convertSRGBToLinear(), metalness: 1, roughness: 0.3, clearcoat: 0.5, emissive: new THREE.Color("#3a2405").convertSRGBToLinear(), emissiveIntensity: 0.6 })))
+  const tex = T.t(plaqueTexture(name))
+  const face = new THREE.Mesh(T.g(new THREE.PlaneGeometry(PLAQUE_W - PLAQUE_RIM * 2, PLAQUE_H - PLAQUE_RIM * 2)), T.m(new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.6, roughness: 0.45, metalness: 0.2 })))
+  face.position.z = PLAQUE_DEPTH + PLAQUE_BEVEL + 0.001
+  g.add(brass, face)
+  g.rotation.x = -0.12
+  return g
 }
 
 function studio(stage: Stage): SceneKit {
@@ -249,8 +349,8 @@ function tavern(stage: Stage): SceneKit {
       const coaster = new THREE.Mesh(T.g(new THREE.CylinderGeometry(0.85, 0.9, 0.12, 40)), coasterMat)
       coaster.position.y = -0.06
       const p = plaque(T, name)
-      p.position.set(0, -0.06, 1.37)
-      p.scale.setScalar(0.85)
+      p.position.set(0, -0.07, 1.37)
+      p.scale.setScalar(1.2)
       g.add(coaster, p)
       return g
     },
