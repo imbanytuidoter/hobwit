@@ -1,5 +1,6 @@
 import * as THREE from "three"
-import { createCoinKit } from "./coin"
+import { COIN_RADIUS, COIN_THICK, createCoinKit } from "./coin"
+import { restHeight, spotInJar, type Placed } from "./pile"
 import { gsap } from "gsap"
 import { HM, type Mind3D } from "./mind3d"
 import { buildScene } from "./scenes"
@@ -10,6 +11,14 @@ import type { Look, MoodName } from "@/chain/types"
 export type StoryGnome = { id: number; name: string; look: Look; mood: MoodName }
 
 export const BEATS = [0.16, 0.32, 0.5, 0.68, 0.86] as const
+
+const JAR_TOP = 0.34
+const JAR_BOTTOM = 0.3
+const JAR_HEIGHT = 0.7
+const JAR_FLOOR = 0.031
+const KEPT_COINS = 14
+const DROP_COINS = 12
+const MAX_COINS = 48
 
 type Key = { p: number; pos: [number, number, number]; look: [number, number, number] }
 
@@ -103,19 +112,27 @@ export function createStory(host: HTMLElement, reducedMotion: boolean) {
   s.scene.add(spot, spot.target)
 
   const jar = new THREE.Group()
-  const glass = new THREE.Mesh(g(new THREE.CylinderGeometry(0.34, 0.3, 0.7, 32, 1, true)), m(new THREE.MeshPhysicalMaterial({ color: new THREE.Color("#cfe8ff"), roughness: 0.05, transparent: true, opacity: 0.28, side: THREE.DoubleSide, clearcoat: 1 })))
-  glass.position.y = 0.35
-  const rim = new THREE.Mesh(g(new THREE.TorusGeometry(0.34, 0.025, 8, 32)), m(new THREE.MeshPhysicalMaterial({ color: new THREE.Color("#e8f4ff"), roughness: 0.1, transparent: true, opacity: 0.6 })))
+  const glassLook = { color: new THREE.Color("#cfe8ff"), roughness: 0.05, transparent: true, opacity: 0.22, clearcoat: 1, depthWrite: false }
+  const glassGeo = g(new THREE.CylinderGeometry(JAR_TOP, JAR_BOTTOM, JAR_HEIGHT, 40, 1, true))
+  const glassBack = new THREE.Mesh(glassGeo, m(new THREE.MeshPhysicalMaterial({ ...glassLook, side: THREE.BackSide })))
+  const glassFront = new THREE.Mesh(glassGeo, m(new THREE.MeshPhysicalMaterial({ ...glassLook, side: THREE.FrontSide })))
+  glassBack.renderOrder = 1
+  glassFront.renderOrder = 3
+  glassBack.position.y = glassFront.position.y = JAR_HEIGHT / 2
+  const rim = new THREE.Mesh(g(new THREE.TorusGeometry(JAR_TOP, 0.022, 10, 48)), m(new THREE.MeshPhysicalMaterial({ color: new THREE.Color("#e8f4ff"), roughness: 0.1, transparent: true, opacity: 0.55, depthWrite: false })))
   rim.rotation.x = Math.PI / 2
-  rim.position.y = 0.7
-  const jarBase = new THREE.Mesh(g(new THREE.CylinderGeometry(0.3, 0.3, 0.03, 32)), glass.material as THREE.Material)
-  jar.add(glass, rim, jarBase)
+  rim.position.y = JAR_HEIGHT
+  rim.renderOrder = 3
+  const jarBase = new THREE.Mesh(g(new THREE.CylinderGeometry(JAR_BOTTOM, JAR_BOTTOM, 0.03, 40)), glassFront.material as THREE.Material)
+  jarBase.renderOrder = 3
+  jar.add(glassBack, glassFront, rim, jarBase)
   jar.position.set(1.25, 0, 0.72)
   s.scene.add(jar)
-  type Coin = { obj: THREE.Group; vy: number; rest: number; spin: THREE.Vector3; tilt: [number, number]; wait: number; landed: boolean }
+  type Coin = { obj: THREE.Group; vy: number; rest: number; spin: THREE.Vector3; tilt: [number, number]; wait: number; landed: boolean; kept: boolean }
   const coinKit = createCoinKit()
   const coins: Coin[] = []
-  const MAX_COINS = 30
+  const pile: Placed[] = []
+  let dropped = 0
   let jarKick = 0
   let firstClink = false
 
@@ -188,6 +205,7 @@ export function createStory(host: HTMLElement, reducedMotion: boolean) {
 
   s.onResize((w, h) => {
     tall = w / h < 1.05
+    jar.position.set(tall ? 0.78 : 1.25, 0, tall ? 1.02 : 0.72)
     heroLift = h < 760 ? 2.5 : 1.7
     applyCamera()
   })
@@ -202,34 +220,36 @@ export function createStory(host: HTMLElement, reducedMotion: boolean) {
     return b
   }
 
-  function restFor(i: number) {
-    return 0.03 + Math.floor(i / 3) * 0.017 + Math.random() * 0.006
+  function addCoin(i: number, kept: boolean, delay: number): Coin {
+    const spot = spotInJar(i, JAR_BOTTOM, COIN_RADIUS)
+    const rest = restHeight(spot.x, spot.z, pile, COIN_RADIUS, COIN_THICK, JAR_FLOOR)
+    pile.push({ ...spot, y: rest })
+    const obj = coinKit.make()
+    obj.position.set(spot.x, JAR_HEIGHT + 0.35 + delay * 0.6, spot.z)
+    obj.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI * 2, Math.random() * Math.PI)
+    const coin: Coin = {
+      obj,
+      vy: -0.6,
+      rest,
+      spin: new THREE.Vector3((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 4, (Math.random() - 0.5) * 10),
+      tilt: [(Math.random() - 0.5) * 0.22, (Math.random() - 0.5) * 0.22],
+      wait: delay,
+      landed: false,
+      kept,
+    }
+    if (kept || reducedMotion) settle(coin, true)
+    obj.visible = coin.wait <= 0
+    jar.add(obj)
+    coins.push(coin)
+    return coin
   }
+
+  for (let i = 0; i < KEPT_COINS; i++) addCoin(i, true, 0)
 
   function dropCoins() {
     if (!hero) return
     firstClink = false
-    for (let k = 0; k < 6; k++) {
-      while (coins.length >= MAX_COINS) removeCoin(coins[0])
-      const obj = coinKit.make()
-      const a = Math.random() * Math.PI * 2
-      const r = Math.sqrt(Math.random()) * 0.13
-      obj.position.set(jar.position.x + Math.cos(a) * r, 2.2 + k * 0.12, jar.position.z + Math.sin(a) * r)
-      obj.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI * 2, Math.random() * Math.PI)
-      const coin: Coin = {
-        obj,
-        vy: -0.4,
-        rest: restFor(coins.length),
-        spin: new THREE.Vector3((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 14),
-        tilt: [(Math.random() - 0.5) * 0.35, (Math.random() - 0.5) * 0.35],
-        wait: reducedMotion ? 0 : k * 0.14,
-        landed: false,
-      }
-      if (reducedMotion) settle(coin, true)
-      obj.visible = coin.wait <= 0
-      s.scene.add(obj)
-      coins.push(coin)
-    }
+    for (let k = 0; k < DROP_COINS && coins.length < MAX_COINS; k++) addCoin(KEPT_COINS + dropped++, false, reducedMotion ? 0 : k * 0.11)
   }
 
   function wrap(a: number) {
@@ -287,16 +307,20 @@ export function createStory(host: HTMLElement, reducedMotion: boolean) {
   }
 
   function removeCoin(c: Coin) {
-    s.scene.remove(c.obj)
+    jar.remove(c.obj)
     const i = coins.indexOf(c)
     if (i >= 0) coins.splice(i, 1)
   }
 
   function clearCoins() {
-    while (coins.length) removeCoin(coins[0])
+    for (const c of coins.filter((x) => !x.kept)) removeCoin(c)
+    pile.length = 0
+    coins.forEach((c) => pile.push({ x: c.obj.position.x, z: c.obj.position.z, y: c.rest }))
+    dropped = 0
     jarKick = 0
     jar.rotation.z = 0
   }
+
 
   function sign(on: boolean) {
     if (reducedMotion) {
@@ -408,7 +432,7 @@ export function createStory(host: HTMLElement, reducedMotion: boolean) {
     dispose() {
       tweens.forEach((x) => x.kill())
       window.removeEventListener("pointermove", move)
-      clearCoins()
+      coins.slice().forEach(removeCoin)
       coinKit.dispose()
       units.forEach((u) => u.mind.dispose())
       kit.dispose()

@@ -81,9 +81,9 @@ export function createCoinKit(low = false): CoinKit {
   const reed = reedGeometry()
   const hat = relief(hatShape())
   const star = relief(starShape(0.042, 0.019))
-  const gold = new THREE.MeshPhysicalMaterial({ color: lin("#f0b43c"), metalness: 1, roughness: 0.32, clearcoat: low ? 0 : 0.45, clearcoatRoughness: 0.25, side: THREE.DoubleSide })
-  const shine = new THREE.MeshPhysicalMaterial({ color: lin("#ffd56b"), metalness: 1, roughness: 0.16, clearcoat: low ? 0 : 0.7 })
-  const edge = new THREE.MeshPhysicalMaterial({ color: lin("#d99a2b"), metalness: 1, roughness: 0.42 })
+  const gold = new THREE.MeshPhysicalMaterial({ color: lin("#f0b43c"), metalness: 1, roughness: 0.32, clearcoat: low ? 0 : 0.45, clearcoatRoughness: 0.25, emissive: lin("#6b4200"), emissiveIntensity: 0.35, side: THREE.DoubleSide })
+  const shine = new THREE.MeshPhysicalMaterial({ color: lin("#ffd56b"), metalness: 1, roughness: 0.16, clearcoat: low ? 0 : 0.7, emissive: lin("#7a5200"), emissiveIntensity: 0.3 })
+  const edge = new THREE.MeshPhysicalMaterial({ color: lin("#d99a2b"), metalness: 1, roughness: 0.42, emissive: lin("#4d2f00"), emissiveIntensity: 0.3 })
   return {
     make() {
       const g = new THREE.Group()
