@@ -97,8 +97,15 @@ func run(once bool) error {
 	}
 }
 
+type chain interface {
+	OpenJobs() ([]int64, error)
+	ModelKey() ([]byte, error)
+	RequestBody(job int64) (string, error)
+	Deliver(job int64, response, text, sig string, requestAt, responseAt int) (Delivered, error)
+}
+
 type Worker struct {
-	Realm    *Realm
+	Realm    chain
 	Phala    *Phala
 	attempts map[int64]int
 }

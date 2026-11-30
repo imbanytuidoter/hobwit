@@ -264,11 +264,11 @@ export function createStory(host: HTMLElement, reducedMotion: boolean) {
     const fx = Math.abs(wrap(c.obj.rotation.x)) > Math.PI / 2 ? Math.PI : 0
     const tx = fx + c.tilt[0]
     const tz = c.tilt[1]
+    c.tilt = [tx, tz]
     if (snap) c.obj.rotation.set(tx, c.obj.rotation.y, tz)
     else {
       c.obj.rotation.x = wrap(c.obj.rotation.x)
       c.obj.rotation.z = wrap(c.obj.rotation.z)
-      c.tilt = [tx, tz]
     }
   }
 

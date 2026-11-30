@@ -1,9 +1,12 @@
-import { createRequire } from 'node:module'
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-const { chromium } = createRequire('/home/claude/.npm/_npx/9833c18b2d85bc59/node_modules/')('playwright-core')
+import { chromium } from 'playwright-core'
 
 const base = process.argv[2] || 'http://127.0.0.1:18780'
-const work = process.argv[3] || '/tmp'
+const work = process.argv[3] || mkdtempSync(join(tmpdir(), 'hobwit-og-'))
+const chrome = process.env.CHROME_PATH || '/opt/google/chrome/chrome'
 const pub = fileURLToPath(new URL('../public/', import.meta.url))
 const card = pathToFileURL(fileURLToPath(new URL('./og-card.html', import.meta.url))).href
 
@@ -12,7 +15,7 @@ const CARDS = [
   { page: '/app/', out: 'og-app.jpg', h: 'Hire a <em>gnome</em>', p: 'Pay per answer. Signed in a TEE, checked on chain before anyone is paid.', c: 'No wallet? Ask one for free' },
 ]
 
-const b = await chromium.launch({ executablePath: '/opt/google/chrome/chrome', headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage', '--allow-file-access-from-files'] })
+const b = await chromium.launch({ executablePath: chrome, headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage', '--allow-file-access-from-files'] })
 for (const c of CARDS) {
   const scene = await (await b.newContext({ viewport: { width: 1600, height: 840 }, deviceScaleFactor: 1 })).newPage()
   await scene.goto(base + c.page, { waitUntil: 'networkidle', timeout: 90000 })
