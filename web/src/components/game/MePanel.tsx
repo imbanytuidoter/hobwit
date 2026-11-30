@@ -7,7 +7,7 @@ import { tx } from "@/chain/adena"
 import type { Job } from "@/chain/types"
 import { useChain } from "@/state/chain"
 import { errText, gnot, shortAddr } from "@/lib/format"
-import { Avatar, MoodChip } from "./bits"
+import { OwnerCorner } from "./OwnerCorner"
 import { JobCard } from "./JobCard"
 import { useConnect } from "./useConnect"
 
@@ -27,8 +27,6 @@ export function MePanel({ open, onClose, onOpenMind, onGuide }: Props) {
       live = false
     }
   }, [open, account, version])
-
-  const mine = colony.filter((m) => m.owner === account)
 
   async function withdraw() {
     if (!account) return
@@ -80,24 +78,7 @@ export function MePanel({ open, onClose, onOpenMind, onGuide }: Props) {
               </button>
             </div>
           )}
-          <section>
-            <h3 className="poster text-2xl">Your gnomes</h3>
-            {mine.length === 0 && <p className="mt-2 text-sm text-muted-foreground">You own none yet. Hatch one or buy one off the shelf.</p>}
-            <ul className="mt-3 space-y-2">
-              {mine.map((m) => (
-                <li key={m.id}>
-                  <button type="button" onClick={() => onOpenMind(m.id)} className="flex w-full items-center gap-3 rounded-2xl border-2 border-border p-3 text-left hover:border-ink dark:hover:border-lime">
-                    <Avatar look={m.look} mood={m.mood} className="size-12" />
-                    <span className="min-w-0 flex-1">
-                      <span className="poster block truncate text-xl">{m.name}</span>
-                      <span className="font-mono text-xs opacity-60">{m.delivered} jobs · {m.open} open</span>
-                    </span>
-                    <MoodChip mood={m.mood} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
+          <OwnerCorner account={account} onOpenMind={onOpenMind} />
           <section>
             <h3 className="poster text-2xl">Your orders</h3>
             {jobs.length === 0 && <p className="mt-2 text-sm text-muted-foreground">No orders yet.</p>}

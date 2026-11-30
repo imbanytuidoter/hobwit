@@ -6,6 +6,7 @@ import { MindSheet } from "@/components/game/MindSheet"
 import { MePanel } from "@/components/game/MePanel"
 import { GuidePanel } from "@/components/game/GuidePanel"
 import { Footer, Hatch, LiveFeed } from "@/components/game/Sections"
+import { useSoldNotice } from "@/components/game/useSoldNotice"
 import { parseRoute, routeHash, type Route, type SheetTab } from "@/lib/route"
 
 const NONE: Route = { kind: "none" }
@@ -62,6 +63,9 @@ export default function App() {
   useEffect(() => {
     if (route.kind === "gnome") setSelected(route.id)
   }, [route])
+
+  const toHatch = useCallback(() => scrollToSection("hatch"), [])
+  useSoldNotice(toHatch)
 
   return (
     <>
