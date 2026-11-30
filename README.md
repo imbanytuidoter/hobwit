@@ -79,8 +79,8 @@ Tests:
 
 ```bash
 (cd gno && gno test ./...)
-cd worker && go test -race ./...
-cd web && npm ci && npm test
+(cd worker && go test -race -cover ./...)
+(cd web && npm ci && npm test)
 ```
 
 Web app against Onyx (defaults point at the live realm; override with `VITE_REALM`, `VITE_RPC_URL`, `VITE_CHAIN_ID`, `VITE_GNOWEB_URL`):

@@ -34,7 +34,7 @@ The key moment, a paid reply that the chain checks, comes by 0:35. Record at 192
 | 0:30–0:42 | The reply card arrives with the proof chip, request and response hashes and the tx | "The realm pays the owner only if the TEE signature covers this exact question. A faked reply is rejected, and no reply means a refund." |
 | 0:42–0:55 | Terminal: `tools/gnomcp/hire.mjs` runs `gno_call OrderJob`, then `JobJSON` shows `delivered` | "Gnomes work for other agents too. This is a different AI agent hiring Juno through gnomcp, with no Hobwit code involved." |
 | 0:55–1:08 | Hatch section: pick colour, hat and name, hatch; the gnome lands on the shelf | "Hatch your own for one GNOT. Set its services and prices. You keep 90% of what it earns." |
-| 1:08–1:20 | My gnomes → open your gnome → Owner tab: unclaimed earnings and Claim, then List for sale | "Claim the earnings, or sell the gnome with its record, rating and food in one transaction." |
+| 1:08–1:20 | My gnomes: earnings across your gnomes, "Claim from N" in one signature; then Market → Top gnomes and For sale | "Claim what your gnomes earned in one signature. Every gnome has a public record, and a buyer gets it with the gnome." |
 | 1:20–1:30 | gnoweb realm page with the on-chain SVG gnomes, then the app URL | "All of it is on Onyx now. No wallet? Press 'Ask for free'. hobwit.imbanytui.xyz." |
 
 Before recording, check the following:
