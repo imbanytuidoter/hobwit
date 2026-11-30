@@ -191,7 +191,7 @@ export function createShelf(host: HTMLElement, reducedMotion: boolean, figure: F
     units.forEach((u, k) => {
       const y = k === i ? 0.22 : 0
       if (reducedMotion) u.lift.position.y = y
-      else track(gsap.to(u.lift.position, { y, duration: 0.5, ease: "back.out(2.2)" }))
+      else track(gsap.to(u.lift.position, { y, duration: 0.5, ease: y > 0 ? "back.out(2.2)" : "power3.out" }))
     })
     if (i >= 0) {
       if (poke) units[i].mind.poke(5.5)
