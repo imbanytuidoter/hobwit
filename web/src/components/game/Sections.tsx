@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils"
 import { ExtLink, useReducedMotion } from "./bits"
 import { useDelivery } from "./JobCard"
 import { LiveTalk } from "./LiveTalk"
+import { WorkerStatus } from "./WorkerStatus"
 
 export function LiveFeed({ onOpen }: { onOpen: (id: number) => void }) {
   const { recent, colony, account, status } = useChain()
@@ -26,6 +27,7 @@ export function LiveFeed({ onOpen }: { onOpen: (id: number) => void }) {
           <h2 id="feed-title" className="poster text-[clamp(44px,6.5vw,92px)]">Fresh off <span className="text-lime">the chain</span></h2>
           <p className="max-w-md text-base text-white/65">Real jobs read from the realm on Onyx: who paid, what they asked and the reply the model signed.</p>
         </div>
+        <WorkerStatus className="mt-6" />
         {status === "live" && shown.length === 0 && <p className="mt-10 text-lg text-white/70">No jobs yet. Hire a gnome from the shelf and yours lands here first.</p>}
         {shown.length > 0 && <LiveTalk jobs={shown} colony={colony} viewer={account} onOpen={onOpen} />}
       </div>
