@@ -19,6 +19,8 @@ const JAR_FLOOR = 0.031
 const KEPT_COINS = 14
 const DROP_COINS = 12
 const MAX_COINS = 48
+const DROP_FROM = 2.4
+const DROP_GAP = 0.16
 
 type Key = { p: number; pos: [number, number, number]; look: [number, number, number] }
 
@@ -225,11 +227,11 @@ export function createStory(host: HTMLElement, reducedMotion: boolean) {
     const rest = restHeight(spot.x, spot.z, pile, COIN_RADIUS, COIN_THICK, JAR_FLOOR)
     pile.push({ ...spot, y: rest })
     const obj = coinKit.make()
-    obj.position.set(spot.x, JAR_HEIGHT + 0.35 + delay * 0.6, spot.z)
+    obj.position.set(spot.x, DROP_FROM + delay * 0.4, spot.z)
     obj.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI * 2, Math.random() * Math.PI)
     const coin: Coin = {
       obj,
-      vy: -0.6,
+      vy: -0.4,
       rest,
       spin: new THREE.Vector3((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 4, (Math.random() - 0.5) * 10),
       tilt: [(Math.random() - 0.5) * 0.22, (Math.random() - 0.5) * 0.22],
@@ -249,7 +251,7 @@ export function createStory(host: HTMLElement, reducedMotion: boolean) {
   function dropCoins() {
     if (!hero) return
     firstClink = false
-    for (let k = 0; k < DROP_COINS && coins.length < MAX_COINS; k++) addCoin(KEPT_COINS + dropped++, false, reducedMotion ? 0 : k * 0.11)
+    for (let k = 0; k < DROP_COINS && coins.length < MAX_COINS; k++) addCoin(KEPT_COINS + dropped++, false, reducedMotion ? 0 : k * DROP_GAP)
   }
 
   function wrap(a: number) {
