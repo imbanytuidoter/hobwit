@@ -5,7 +5,7 @@ import { readMind, readMindJobs } from "@/chain/gno"
 import { tx } from "@/chain/adena"
 import type { Job, MindFull } from "@/chain/types"
 import { useChain } from "@/state/chain"
-import { errText, gnot, rating } from "@/lib/format"
+import { errText, gnot, plural, rating } from "@/lib/format"
 import { cornerTotals, needsCare } from "@/lib/owner"
 import { Avatar, MoodChip } from "./bits"
 import { JobCard } from "./JobCard"
@@ -111,7 +111,7 @@ export function OwnerCorner({ account, onOpenMind }: Props) {
                   <span className="min-w-0 flex-1">
                     <span className="poster block truncate text-xl">{s.name}</span>
                     <span className="block font-mono text-xs opacity-70">
-                      {s.delivered} replies · {rating(s.ratingSum, s.ratings)}
+                      {plural(s.delivered, "reply", "replies")} · {rating(s.ratingSum, s.ratings)}
                       {m && m.unclaimed > 0 ? ` · ${gnot(m.unclaimed)} to claim` : ""}
                     </span>
                     {needsCare(s.mood) && <span className="block text-xs font-semibold text-amber-600 dark:text-amber-300">Feed it to keep it working</span>}

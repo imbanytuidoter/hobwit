@@ -5,7 +5,7 @@ import type { MindFull } from "@/chain/types"
 import type { SheetTab } from "@/lib/route"
 import { useChain } from "@/state/chain"
 import { cn } from "@/lib/utils"
-import { gnot, rating } from "@/lib/format"
+import { gnot, plural, rating } from "@/lib/format"
 import { forSale, listServices, type ServiceSort } from "@/lib/market"
 import { badgesFor, leaderboard, reliability } from "@/lib/rank"
 import { Avatar, MoodChip } from "./bits"
@@ -79,7 +79,7 @@ function Services({ minds, onOpen }: { minds: MindFull[]; onOpen: Props["onOpen"
                 <div className="min-w-0">
                   <div className="truncate text-lg font-semibold">{s.title}</div>
                   <div className="font-mono text-xs text-white/60">
-                    {s.mind.name} · {s.mind.delivered} replies · {rating(s.mind.ratingSum, s.mind.ratings)}
+                    {s.mind.name} · {plural(s.mind.delivered, "reply", "replies")} · {rating(s.mind.ratingSum, s.mind.ratings)}
                   </div>
                 </div>
               </div>

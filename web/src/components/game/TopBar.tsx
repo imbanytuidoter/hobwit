@@ -8,26 +8,26 @@ import { useConnect } from "./useConnect"
 type Props = { onMe: () => void; onGuide: () => void }
 
 const SECTIONS = [
-  ["shelf", "Gnomes"],
-  ["feed", "Live jobs"],
-  ["market", "Market"],
-  ["hatch", "Hatch"],
+  ["shelf", "Gnomes", "Gnomes"],
+  ["feed", "Live jobs", "Jobs"],
+  ["market", "Market", "Market"],
+  ["hatch", "Hatch", "Hatch"],
 ] as const
 
 function NavItems({ onMe, onGuide, compact }: Props & { compact?: boolean }) {
-  const item = cn("shrink-0 rounded-full font-medium hover:bg-white/10", compact ? "h-9 px-2.5 text-[13px]" : "h-11 px-4 text-sm")
+  const item = cn("shrink-0 rounded-full font-medium hover:bg-white/10", compact ? "h-9 px-2 text-[13px]" : "h-11 px-4 text-sm")
   return (
     <>
-      {SECTIONS.map(([id, label]) => (
+      {SECTIONS.map(([id, label, short]) => (
         <button key={id} type="button" onClick={() => scrollToSection(id)} className={item}>
-          {label}
+          {compact ? short : label}
         </button>
       ))}
       <button type="button" onClick={onMe} className={item}>
-        My gnomes
+        {compact ? "Mine" : "My gnomes"}
       </button>
       <button type="button" onClick={onGuide} className={cn(item, "inline-flex items-center gap-1.5")}>
-        <BookOpen className="size-4 text-lime" aria-hidden />
+        {!compact && <BookOpen className="size-4 text-lime" aria-hidden />}
         Guide
       </button>
     </>

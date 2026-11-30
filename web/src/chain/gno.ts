@@ -80,6 +80,19 @@ export async function readBalance(addr: string): Promise<number> {
   return m ? Number(m[1]) : 0
 }
 
+type BlockHeader = { block_meta: { header: { time: string } } }
+
+const blockTimes = new Map<number, Promise<number>>()
+
+export function readBlockTime(height: number): Promise<number> {
+  const hit = blockTimes.get(height)
+  if (hit) return hit
+  const p = rpc<BlockHeader>("block", { height: String(height) }).then((b) => Date.parse(b.block_meta.header.time))
+  p.catch(() => blockTimes.delete(height))
+  blockTimes.set(height, p)
+  return p
+}
+
 type Attr = { key: string; value: string }
 type Ev = { type: string; attrs: Attr[] | null; pkg_path?: string }
 type BlockResults = { results: { deliver_tx: { ResponseBase: { Events: Ev[] | null } }[] | null } }
