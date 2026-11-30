@@ -9,8 +9,9 @@ import { gnot, rating, shortAddr } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { Avatar, FoodBar, MoodChip, Stat, useReducedMotion } from "./bits"
 import type { MindSummary } from "@/chain/types"
+import type { SheetTab } from "@/lib/route"
 
-export type SheetTab = "hire" | "care" | "market" | "owner"
+export type { SheetTab } from "@/lib/route"
 
 type Props = { selected: number | null; onSelect: (id: number) => void; onOpen: (id: number, tab?: SheetTab) => void }
 
@@ -82,7 +83,7 @@ export function Hero({ selected, onSelect, onOpen }: Props) {
 
   return (
     <section id="top" aria-labelledby="hero-title" className="relative bg-[#1c0f08] text-white">
-      <div id="shelf" className="relative scroll-mt-16">
+      <div id="shelf" className="relative scroll-mt-28 lg:scroll-mt-16">
         <div ref={host} className={cn("relative h-[clamp(420px,68vh,660px)] w-full touch-pan-y select-none", !webgl && "hidden")} aria-label="The shelf of gnomes" role="img" />
         {!webgl && current && <FlatShelf minds={living} selected={current.id} onSelect={onSelect} />}
         <div className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-[#1c0f08] via-[#1c0f08]/70 to-transparent" aria-hidden />

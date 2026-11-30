@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react"
-import { Coins, Cookie, HeartPulse, Loader2, Plus, ShoppingBag, Star, Tag, Undo2 } from "lucide-react"
+import { Coins, Cookie, HeartPulse, Link2, Loader2, Plus, ShoppingBag, Star, Tag, Undo2 } from "lucide-react"
 import { toast } from "sonner"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -81,8 +81,20 @@ function MindPanel({ id, tab }: { id: number; tab?: SheetTab }) {
     }
   }, [id, version])
 
-  if (err && !mind) return <p className="p-6 text-sm">{err}</p>
-  if (!mind || !economy) return <div className="grid h-64 place-items-center"><Loader2 className="size-6 animate-spin" aria-label="Loading" /></div>
+  if (err && !mind)
+    return (
+      <SheetHeader className="p-6">
+        <SheetTitle className="poster text-3xl">{economy && id > economy.minted ? `No gnome #${id} on the shelf` : `Could not load gnome #${id}`}</SheetTitle>
+        <SheetDescription className="text-sm">{economy && id > economy.minted ? "The link may be wrong, or that gnome was never hatched." : "The testnet did not answer. Try again in a moment."}</SheetDescription>
+      </SheetHeader>
+    )
+  if (!mind || !economy)
+    return (
+      <div className="grid h-64 place-items-center">
+        <SheetTitle className="sr-only">Gnome #{id}</SheetTitle>
+        <Loader2 className="size-6 animate-spin" aria-label="Loading" />
+      </div>
+    )
 
   const mine = act.account === mind.owner
   return (
@@ -95,7 +107,10 @@ function MindPanel({ id, tab }: { id: number; tab?: SheetTab }) {
             <SheetDescription className="mt-1 font-mono text-xs text-white/60">
               Gnome #{mind.id} · {mine ? "yours" : `owner ${shortAddr(mind.owner)}`}
             </SheetDescription>
-            <div className="mt-2"><MoodChip mood={mind.mood} /></div>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <MoodChip mood={mind.mood} />
+              <ShareLink id={mind.id} name={mind.name} />
+            </div>
           </div>
         </div>
       </SheetHeader>
@@ -315,5 +330,28 @@ function OwnerTab({ mind, act }: { mind: MindFull; act: Act }) {
         </Primary>
       )}
     </div>
+  )
+}
+
+function ShareLink({ id, name }: { id: number; name: string }) {
+  async function share() {
+    const url = `${window.location.origin}/app/#gnome/${id}`
+    try {
+      if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
+        await navigator.share({ title: `${name} · Hobwit`, url })
+        return
+      }
+      await navigator.clipboard.writeText(url)
+      toast.success("Link copied")
+    } catch (e) {
+      if (e instanceof DOMException && e.name === "AbortError") return
+      toast.error(errText(e))
+    }
+  }
+  return (
+    <button type="button" onClick={share} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/20 px-3 text-xs font-semibold text-white/85 hover:bg-white/10">
+      <Link2 className="size-3.5" aria-hidden />
+      Share
+    </button>
   )
 }

@@ -13,7 +13,7 @@ createRoot(document.getElementById("root")!).render(
       <TooltipProvider>
         <ChainProvider>
           <App />
-          <Toaster position="top-center" offset={76} richColors />
+          <Toaster position="top-center" offset={76} mobileOffset={{ top: 120 }} richColors />
         </ChainProvider>
       </TooltipProvider>
     </ThemeProvider>

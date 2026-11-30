@@ -20,7 +20,7 @@ export function LiveFeed({ onOpen }: { onOpen: (id: number) => void }) {
   const { recent, colony, account, status } = useChain()
   const shown = recent.slice(0, 6)
   return (
-    <section id="feed" aria-labelledby="feed-title" className="gutter scroll-mt-16 border-t border-white/10 bg-[#120a06] py-16 text-white md:py-24">
+    <section id="feed" aria-labelledby="feed-title" className="gutter scroll-mt-28 lg:scroll-mt-16 border-t border-white/10 bg-[#120a06] py-16 text-white md:py-24">
       <div className="mx-auto max-w-[1400px]">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <h2 id="feed-title" className="poster text-[clamp(44px,6.5vw,92px)]">Fresh off <span className="text-lime">the chain</span></h2>
@@ -72,7 +72,8 @@ export function Hatch({ onHatched }: { onHatched: (id: number) => void }) {
     preview.current?.setLook(l)
   }
 
-  const valid = /^[^|<>[\]`\\\u0000-\u001f]{1,24}$/.test(name.trim())
+  const trimmed = name.trim()
+  const valid = /^[^|<>[\]`\\]{1,24}$/.test(trimmed) && ![...trimmed].some((c) => c.charCodeAt(0) < 32)
 
   async function hatch() {
     if (!economy) return
@@ -100,7 +101,7 @@ export function Hatch({ onHatched }: { onHatched: (id: number) => void }) {
   }
 
   return (
-    <section id="hatch" aria-labelledby="hatch-title" className="scroll-mt-16 border-t border-white/10 bg-[#1c0f08] py-16 text-white md:py-24">
+    <section id="hatch" aria-labelledby="hatch-title" className="scroll-mt-28 lg:scroll-mt-16 border-t border-white/10 bg-[#1c0f08] py-16 text-white md:py-24">
       <div className="gutter mx-auto grid max-w-[1400px] gap-6 lg:grid-cols-2 lg:gap-x-12">
         <div className="lg:col-start-2 lg:self-end">
           <h2 id="hatch-title" className="poster text-[clamp(48px,7vw,104px)]">Hatch <span className="text-lime">a gnome</span></h2>
@@ -149,7 +150,7 @@ export function Proof() {
   const { delivery } = useDelivery(last ?? recent[0] ?? ({ status: "open" } as never))
   const m = last ? colony.find((c) => c.id === last.mind) : undefined
   return (
-    <section id="proof" aria-labelledby="proof-title" className="gutter scroll-mt-16 py-16 md:py-24">
+    <section id="proof" aria-labelledby="proof-title" className="gutter scroll-mt-28 lg:scroll-mt-16 py-16 md:py-24">
       <h2 id="proof-title" className="poster text-[clamp(56px,9vw,128px)]">Don't trust<br /><span className="text-violet dark:text-lime">the worker</span></h2>
       <p className="mt-4 max-w-2xl text-lg text-muted-foreground">The server that relays jobs is the weakest link in any agent marketplace. Here it cannot invent a reply, swap the question or pay itself: the realm pays only for answers a TEE signed for this exact job.</p>
       <ol className="mt-12 grid gap-4 md:grid-cols-5">
