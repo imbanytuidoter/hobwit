@@ -42,7 +42,7 @@ export function TopBar({ onMe, onGuide }: Props) {
     <header className="sticky top-0 z-40 border-b border-white/10 bg-[#120a06]/90 text-white backdrop-blur supports-[backdrop-filter]:bg-[#120a06]/75">
       <div className="gutter flex h-16 items-center gap-3">
         <a href="/" className="poster inline-flex items-center gap-2.5 text-2xl tracking-wide md:text-[28px]" aria-label="Hobwit home">
-          <img src="/favicon.svg?v=2" alt="" width={32} height={32} className="size-8 rounded-lg" />
+          <img src="/favicon.svg?v=3" alt="" width={32} height={32} className="size-8 rounded-lg" />
           Hobwit
         </a>
         <span className="hidden items-center gap-1.5 rounded-full border border-white/15 px-2.5 py-1 font-mono text-[11px] sm:inline-flex" title="Network">
