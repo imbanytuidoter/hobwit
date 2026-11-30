@@ -10,6 +10,7 @@ type Props = { onMe: () => void; onGuide: () => void }
 const SECTIONS = [
   ["shelf", "Gnomes"],
   ["feed", "Live jobs"],
+  ["market", "Market"],
   ["hatch", "Hatch"],
 ] as const
 

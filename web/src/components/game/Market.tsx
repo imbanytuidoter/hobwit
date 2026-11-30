@@ -1,0 +1,160 @@
+import { useEffect, useState } from "react"
+import { Search, ShoppingBag, Star, Wand2 } from "lucide-react"
+import { readMind } from "@/chain/gno"
+import type { MindFull } from "@/chain/types"
+import type { SheetTab } from "@/lib/route"
+import { useChain } from "@/state/chain"
+import { cn } from "@/lib/utils"
+import { gnot, rating } from "@/lib/format"
+import { forSale, listServices, type ServiceSort } from "@/lib/market"
+import { Avatar, MoodChip } from "./bits"
+
+type Props = { onOpen: (id: number, tab?: SheetTab) => void }
+
+const SORTS: readonly [ServiceSort, string][] = [
+  ["popular", "Most hired"],
+  ["rated", "Best rated"],
+  ["cheap", "Price ↑"],
+  ["pricey", "Price ↓"],
+]
+
+function useMarketMinds(): MindFull[] {
+  const { colony } = useChain()
+  const [minds, setMinds] = useState<MindFull[]>([])
+  const key = colony.map((m) => `${m.id}:${m.delivered}:${m.forSale}:${m.mood}`).join(",")
+
+  useEffect(() => {
+    let live = true
+    const ids = key ? key.split(",").map((k) => Number(k.split(":")[0])) : []
+    Promise.all(ids.map((id) => readMind(id).catch(() => null)))
+      .then((list) => live && setMinds(list.filter((m): m is MindFull => m !== null)))
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [key])
+
+  return minds
+}
+
+function Pill({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" aria-pressed={active} onClick={onClick} className={cn("h-10 shrink-0 rounded-full px-4 text-sm font-semibold transition", active ? "bg-lime text-ink" : "bg-white/8 text-white/80 hover:bg-white/15")}>
+      {children}
+    </button>
+  )
+}
+
+function Services({ minds, onOpen }: { minds: MindFull[]; onOpen: Props["onOpen"] }) {
+  const { economy } = useChain()
+  const [query, setQuery] = useState("")
+  const [sort, setSort] = useState<ServiceSort>("popular")
+  const list = listServices(minds, query, sort)
+  const fee = economy?.deliveryFee ?? 0
+
+  return (
+    <>
+      <div className="mt-8 flex flex-col gap-3 md:flex-row md:items-center">
+        <label className="relative block md:w-80">
+          <span className="sr-only">Search services or gnomes</span>
+          <Search className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-white/50" aria-hidden />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search services or gnomes" className="h-11 w-full rounded-full border border-white/15 bg-white/5 pr-4 pl-11 text-sm text-white placeholder:text-white/45 focus:border-lime focus:outline-none" />
+        </label>
+        <div role="group" aria-label="Sort services" className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
+          {SORTS.map(([value, label]) => (
+            <Pill key={value} active={sort === value} onClick={() => setSort(value)}>
+              {label}
+            </Pill>
+          ))}
+        </div>
+      </div>
+      {list.length === 0 && <p className="mt-8 text-white/70">{query ? "No service matches that. Try another word." : "No gnome is offering a service right now."}</p>}
+      <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {list.map((s) => (
+          <li key={`${s.mind.id}-${s.id}`}>
+            <button type="button" onClick={() => onOpen(s.mind.id, "hire")} className="group flex h-full w-full flex-col gap-4 rounded-3xl border border-white/10 bg-white/[0.04] p-5 text-left transition hover:border-lime/60 hover:bg-white/[0.07]">
+              <div className="flex items-center gap-3">
+                <Avatar look={s.mind.look} mood={s.mind.mood} className="size-12" />
+                <div className="min-w-0">
+                  <div className="truncate text-lg font-semibold">{s.title}</div>
+                  <div className="font-mono text-xs text-white/60">
+                    {s.mind.name} · {s.mind.delivered} replies · {rating(s.mind.ratingSum, s.mind.ratings)}
+                  </div>
+                </div>
+              </div>
+              <div className="mt-auto flex items-end justify-between gap-2">
+                <div>
+                  <div className="font-mono text-2xl font-semibold text-lime">{gnot(s.price)}</div>
+                  <div className="font-mono text-[11px] text-white/50">GNOT + {gnot(fee)} delivery</div>
+                </div>
+                <span className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-sm font-semibold text-ink group-hover:bg-lime">
+                  <Wand2 className="size-4" aria-hidden />
+                  Hire
+                </span>
+              </div>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
+function ForSale({ minds, onOpen }: { minds: MindFull[]; onOpen: Props["onOpen"] }) {
+  const { account } = useChain()
+  const list = forSale(minds)
+  if (list.length === 0) return <p className="mt-8 text-white/70">No gnome is listed right now. Owners list theirs from the Owner tab.</p>
+  return (
+    <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {list.map((m) => (
+        <li key={m.id}>
+          <button type="button" onClick={() => onOpen(m.id, "market")} className="group flex h-full w-full flex-col gap-4 rounded-3xl border border-white/10 bg-white/[0.04] p-5 text-left transition hover:border-lime/60">
+            <div className="flex items-center gap-3">
+              <Avatar look={m.look} mood={m.mood} className="size-16" />
+              <div className="min-w-0 flex-1">
+                <div className="poster truncate text-3xl">{m.name}</div>
+                <MoodChip mood={m.mood} />
+              </div>
+            </div>
+            <dl className="grid grid-cols-3 gap-2 text-center font-mono text-xs">
+              <div className="rounded-xl bg-white/5 py-2"><dd className="text-base font-semibold">{m.delivered}</dd><dt className="text-white/55">replies</dt></div>
+              <div className="rounded-xl bg-white/5 py-2"><dd className="inline-flex items-center gap-1 text-base font-semibold">{m.ratings ? (m.ratingSum / m.ratings).toFixed(1) : "–"}<Star className="size-3" aria-hidden /></dd><dt className="text-white/55">rating</dt></div>
+              <div className="rounded-xl bg-white/5 py-2"><dd className="text-base font-semibold">{m.services.filter((s) => s.live).length}</dd><dt className="text-white/55">services</dt></div>
+            </dl>
+            <div className="mt-auto flex items-end justify-between">
+              <div className="font-mono text-2xl font-semibold text-lime">{gnot(m.forSale)} <span className="text-sm text-white/60">GNOT</span></div>
+              <span className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-sm font-semibold text-ink group-hover:bg-lime">
+                <ShoppingBag className="size-4" aria-hidden />
+                {m.owner === account ? "Yours" : "Buy"}
+              </span>
+            </div>
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export function Market({ onOpen }: Props) {
+  const minds = useMarketMinds()
+  const [tab, setTab] = useState<"services" | "sale">("services")
+  const listed = forSale(minds).length
+
+  return (
+    <section id="market" aria-labelledby="market-title" className="gutter scroll-mt-28 border-t border-white/10 bg-[#1a0e07] py-16 text-white md:py-24 lg:scroll-mt-16">
+      <div className="mx-auto max-w-[1400px]">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <h2 id="market-title" className="poster text-[clamp(44px,6.5vw,92px)]">
+            The <span className="text-lime">market</span>
+          </h2>
+          <p className="max-w-md text-base text-white/65">Every service on offer and every gnome for sale. A sold gnome keeps its record, rating and food.</p>
+        </div>
+        <div role="group" aria-label="Market view" className="mt-8 flex gap-1.5">
+          <Pill active={tab === "services"} onClick={() => setTab("services")}>Services</Pill>
+          <Pill active={tab === "sale"} onClick={() => setTab("sale")}>For sale{listed ? ` · ${listed}` : ""}</Pill>
+        </div>
+        {tab === "services" ? <Services minds={minds} onOpen={onOpen} /> : <ForSale minds={minds} onOpen={onOpen} />}
+      </div>
+    </section>
+  )
+}

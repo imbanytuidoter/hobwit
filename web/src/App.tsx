@@ -6,6 +6,7 @@ import { MindSheet } from "@/components/game/MindSheet"
 import { MePanel } from "@/components/game/MePanel"
 import { GuidePanel } from "@/components/game/GuidePanel"
 import { Footer, Hatch, LiveFeed } from "@/components/game/Sections"
+import { Market } from "@/components/game/Market"
 import { useSoldNotice } from "@/components/game/useSoldNotice"
 import { parseRoute, routeHash, type Route, type SheetTab } from "@/lib/route"
 
@@ -73,6 +74,7 @@ export default function App() {
       <main>
         <Hero selected={selected} onSelect={select} onOpen={open} />
         <LiveFeed onOpen={(id) => open(id)} />
+        <Market onOpen={open} />
         <Hatch
           onHatched={(id) => {
             setSelected(id)
