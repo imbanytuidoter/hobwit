@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react"
-import { Coins, Cookie, HeartPulse, Link2, Loader2, Plus, ShoppingBag, Star, Tag, Undo2 } from "lucide-react"
+import { Coins, Cookie, Gift, HeartPulse, Link2, Loader2, Plus, ShoppingBag, Star, Tag, Undo2 } from "lucide-react"
 import { toast } from "sonner"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -11,6 +11,7 @@ import type { Job, MindFull } from "@/chain/types"
 import { useChain } from "@/state/chain"
 import { fx } from "@/state/fx"
 import { errText, gnot, rating, shortAddr, toUgnot } from "@/lib/format"
+import { FREE_PROMPT_MAX, orderFree, readTryStatus, type TryStatus } from "@/lib/tavern"
 import { cn } from "@/lib/utils"
 import { Avatar, FoodBar, MoodChip, Stat, useMedia } from "./bits"
 import { JobCard } from "./JobCard"
@@ -188,6 +189,7 @@ function HireTab({ mind, act }: { mind: MindFull; act: Act }) {
         You pay {gnot(total)} GNOT now: {gnot(service?.price ?? 0)} for the job (90% to the owner) and {gnot(economy.deliveryFee)} delivery for the gas. If no signed reply arrives within {economy.jobBlocks} blocks, you take it all back.
       </p>
       {asleep && <p className="rounded-xl bg-amber-100 p-3 text-sm text-ink">{mind.name} is too hungry to work. Feed it first.</p>}
+      {!act.account && service && !asleep && <FreeTry mind={mind} sid={service.id} prompt={prompt} onDone={() => setPrompt("")} />}
       <Primary
         busy={act.busy === "order"}
         disabled={!prompt.trim() || !service || asleep}
@@ -198,10 +200,10 @@ function HireTab({ mind, act }: { mind: MindFull; act: Act }) {
             fx.emit({ kind: "coin", id: mind.id })
           }, "Paid into escrow. The reply comes in a few seconds.")
         }
-        className="w-full"
+        className={cn("w-full", !act.account && "border-2 border-white/25 bg-transparent text-white hover:bg-white/10 dark:bg-transparent dark:text-white dark:hover:bg-white/10")}
       >
         <Coins className="size-4" aria-hidden />
-        Pay {gnot(total)} GNOT and hire
+        {act.account ? `Pay ${gnot(total)} GNOT and hire` : `Connect Adena and pay ${gnot(total)} GNOT`}
       </Primary>
     </div>
   )
@@ -353,5 +355,62 @@ function ShareLink({ id, name }: { id: number; name: string }) {
       <Link2 className="size-3.5" aria-hidden />
       Share
     </button>
+  )
+}
+
+function FreeTry({ mind, sid, prompt, onDone }: { mind: MindFull; sid: number; prompt: string; onDone: () => void }) {
+  const { refresh } = useChain()
+  const [status, setStatus] = useState<TryStatus | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [job, setJob] = useState<number | null>(null)
+
+  useEffect(() => {
+    let live = true
+    readTryStatus().then((s) => live && setStatus(s))
+    return () => {
+      live = false
+    }
+  }, [job])
+
+  if (!status) return null
+  const text = prompt.trim()
+  const tooLong = [...text].length > FREE_PROMPT_MAX
+
+  async function go() {
+    setBusy(true)
+    try {
+      const id = await orderFree(mind.id, sid, text)
+      setJob(id)
+      onDone()
+      fx.emit({ kind: "coin", id: mind.id })
+      toast.success(`Job #${id} is on chain. The signed reply lands in the record below in about a minute.`)
+      await refresh()
+    } catch (e) {
+      toast.error(errText(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="space-y-2 rounded-2xl border-2 border-dashed border-lime/60 p-4">
+      <p className="flex items-center gap-2 text-sm font-semibold">
+        <Gift className="size-4 text-lime" aria-hidden />
+        No wallet? Try one job free
+      </p>
+      <p className="text-xs text-muted-foreground">
+        The tavern&apos;s demo wallet pays for it, so the job, the TEE signature and the payout are real transactions on Onyx. One try every {status.perAddressMinutes} minutes, {status.left} left today, {FREE_PROMPT_MAX} characters at most.
+      </p>
+      {job !== null && <p className="text-xs font-semibold text-lime">Job #{job} ordered. Watch the record below.</p>}
+      <button
+        type="button"
+        onClick={go}
+        disabled={busy || !text || tooLong || status.left < 1}
+        className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-lime px-5 text-sm font-semibold text-ink transition hover:brightness-95 disabled:opacity-50"
+      >
+        {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Gift className="size-4" aria-hidden />}
+        {status.left < 1 ? "Free tries are used up for today" : tooLong ? `Keep it under ${FREE_PROMPT_MAX} characters` : "Ask for free"}
+      </button>
+    </div>
   )
 }
