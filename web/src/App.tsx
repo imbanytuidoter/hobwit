@@ -16,16 +16,30 @@ function useRoute() {
   useEffect(() => {
     const sync = () => setRoute(parseRoute(window.location.hash))
     window.addEventListener("hashchange", sync)
-    return () => window.removeEventListener("hashchange", sync)
+    window.addEventListener("popstate", sync)
+    return () => {
+      window.removeEventListener("hashchange", sync)
+      window.removeEventListener("popstate", sync)
+    }
   }, [])
 
   const go = useCallback((next: Route) => {
     const hash = routeHash(next)
+    const pushed = window.history.state?.app === true
+    const base = window.location.pathname + window.location.search
     if (hash) {
-      if (window.location.hash !== hash) window.location.hash = hash
-    } else if (window.location.hash) {
-      window.history.replaceState(null, "", window.location.pathname + window.location.search)
+      if (window.location.hash !== hash) {
+        if (pushed) window.history.replaceState({ app: true }, "", base + hash)
+        else window.history.pushState({ app: true }, "", base + hash)
+      }
+      setRoute(next)
+      return
     }
+    if (pushed) {
+      window.history.back()
+      return
+    }
+    if (window.location.hash) window.history.replaceState(null, "", base)
     setRoute(next)
   }, [])
 

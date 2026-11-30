@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -160,8 +161,8 @@ func TestHandlerRejectsBadJSONAndBadInputWithoutOrdering(t *testing.T) {
 	}
 }
 
-func TestHandlerExplainsAChainRefusalAndGivesTheTryBack(t *testing.T) {
-	f := &fakeOrderer{err: errors.New("deliver: panic: this gnome is asleep: feed it first\nstacktrace...")}
+func TestHandlerExplainsARefusalBeforeBroadcastAndGivesTheTryBack(t *testing.T) {
+	f := &fakeOrderer{err: Refused("this gnome is asleep: feed it first")}
 	h := newHandler(f)
 	w := post(h, `{"mind":1,"prompt":"hi"}`, "7.7.7.7")
 	if w.Code != http.StatusConflict || !strings.Contains(w.Body.String(), "asleep") || strings.Contains(w.Body.String(), "stacktrace") {
@@ -199,5 +200,66 @@ func TestHandlerRejectsOtherMethods(t *testing.T) {
 	newHandler(&fakeOrderer{}).ServeHTTP(w, r)
 	if w.Code != http.StatusMethodNotAllowed {
 		t.Fatalf("got %d", w.Code)
+	}
+}
+
+func TestHandlerKeepsTheTryWhenTheOrderWasBroadcast(t *testing.T) {
+	f := &fakeOrderer{err: errors.New("order: panic: you have 5 open jobs with this gnome\nstacktrace")}
+	h := newHandler(f)
+	w := post(h, `{"mind":1,"prompt":"hi"}`, "7.7.7.8")
+	if w.Code != http.StatusConflict || !strings.Contains(w.Body.String(), "busy with free tries") {
+		t.Fatalf("got %d %s", w.Code, w.Body)
+	}
+	f.err = nil
+	if w := post(h, `{"mind":1,"prompt":"hi"}`, "7.7.7.8"); w.Code != http.StatusTooManyRequests {
+		t.Fatalf("a broadcast order spent gas, so the try must stay used, got %d", w.Code)
+	}
+}
+
+func TestHandlerGivesBackOnlyErrorsBeforeBroadcast(t *testing.T) {
+	f := &fakeOrderer{err: fmt.Errorf("read gnome: %w", ErrNotSent)}
+	h := newHandler(f)
+	if w := post(h, `{"mind":1,"prompt":"hi"}`, "7.7.7.9"); w.Code != http.StatusBadGateway {
+		t.Fatalf("got %d", w.Code)
+	}
+	f.err = nil
+	if w := post(h, `{"mind":1,"prompt":"hi"}`, "7.7.7.9"); w.Code != http.StatusOK {
+		t.Fatalf("a try that never reached the chain should be given back, got %d", w.Code)
+	}
+}
+
+func TestValidateCountsBytesLikeTheRealm(t *testing.T) {
+	if _, err := Validate(Request{Mind: 1, Prompt: strings.Repeat("\U0001F600", 251)}); err == nil {
+		t.Fatal("251 emoji are 1004 bytes, over the realm's 1000")
+	}
+}
+
+func TestHandlerNeedsJSONContentType(t *testing.T) {
+	f := &fakeOrderer{job: 1}
+	r := httptest.NewRequest(http.MethodPost, "/api/try", strings.NewReader(`{"mind":1,"prompt":"hi"}`))
+	r.Header.Set("Content-Type", "text/plain")
+	w := httptest.NewRecorder()
+	newHandler(f).ServeHTTP(w, r)
+	if w.Code != http.StatusUnsupportedMediaType || f.calls != 0 {
+		t.Fatalf("got %d, calls %d", w.Code, f.calls)
+	}
+}
+
+func TestClientKeyIgnoresForwardedForAndGroupsIPv6By64(t *testing.T) {
+	r := httptest.NewRequest(http.MethodPost, "/api/try", nil)
+	r.RemoteAddr = "127.0.0.1:5000"
+	r.Header.Set("X-Forwarded-For", "6.6.6.6")
+	if got := clientKey(r); got != "127.0.0.1" {
+		t.Fatalf("X-Forwarded-For must not be trusted, got %q", got)
+	}
+	r.Header.Set("CF-Connecting-IP", "2001:db8:1:2:aaaa::1")
+	a := clientKey(r)
+	r.Header.Set("CF-Connecting-IP", "2001:db8:1:2:bbbb::9")
+	if b := clientKey(r); a != b || a != "2001:db8:1:2::/64" {
+		t.Fatalf("one /64 is one visitor: %q %q", a, b)
+	}
+	r.Header.Set("CF-Connecting-IP", "not-an-ip")
+	if got := clientKey(r); got != "127.0.0.1" {
+		t.Fatalf("a bad header falls back to the peer, got %q", got)
 	}
 }

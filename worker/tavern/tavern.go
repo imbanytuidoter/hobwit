@@ -6,8 +6,9 @@ import (
 	"errors"
 	"io"
 	"log"
-	"net"
+	"mime"
 	"net/http"
+	"net/netip"
 	"strconv"
 	"strings"
 	"sync"
@@ -17,10 +18,11 @@ import (
 )
 
 const (
-	MaxPrompt  = 280
-	maxService = 7
-	maxMind    = 1_000_000_000
-	maxBody    = 4 << 10
+	MaxPrompt      = 280
+	maxPromptBytes = 1000
+	maxService     = 7
+	maxMind        = 1_000_000_000
+	maxBody        = 4 << 10
 )
 
 type Request struct {
@@ -42,11 +44,11 @@ func Validate(r Request) (Order, error) {
 	if r.Service < 0 || r.Service > maxService {
 		return Order{}, errors.New("pick one of the gnome's services")
 	}
-	p := strings.TrimSpace(r.Prompt)
+	p := strings.TrimSpace(strings.NewReplacer("\r\n", "\n", "\r", "\n", "\t", " ").Replace(r.Prompt))
 	if p == "" {
 		return Order{}, errors.New("ask the gnome something")
 	}
-	if !utf8.ValidString(p) || utf8.RuneCountInString(p) > MaxPrompt {
+	if !utf8.ValidString(p) || utf8.RuneCountInString(p) > MaxPrompt || len(p) > maxPromptBytes {
 		return Order{}, errors.New("keep the question under 280 characters")
 	}
 	for _, c := range p {
@@ -134,27 +136,34 @@ type Handler struct {
 	Wallet  string
 }
 
-var refusals = []string{
-	"this gnome is asleep: feed it first",
-	"this service is not on offer",
-	"this gnome has 20 jobs waiting: try again later",
-	"you have 5 open jobs with this gnome",
-	"you cannot order from your own gnome",
-	"insufficient funds",
+var refusals = []struct{ chain, visitor string }{
+	{"this gnome is asleep: feed it first", "this gnome is asleep: feed it first"},
+	{"this service is not on offer", "this service is not on offer"},
+	{"this gnome has 20 jobs waiting", "this gnome has 20 jobs waiting: try again later"},
+	{"you have 5 open jobs with this gnome", "this gnome is busy with free tries: try another gnome or come back in a few minutes"},
+	{"you cannot order from your own gnome", "this gnome belongs to the tavern: try another one"},
 }
 
-func clientIP(r *http.Request) string {
-	if ip := strings.TrimSpace(r.Header.Get("CF-Connecting-IP")); ip != "" {
-		return ip
+func clientKey(r *http.Request) string {
+	if a, err := netip.ParseAddr(strings.TrimSpace(r.Header.Get("CF-Connecting-IP"))); err == nil {
+		return addrKey(a)
 	}
-	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-		return strings.TrimSpace(strings.Split(xff, ",")[0])
+	if ap, err := netip.ParseAddrPort(r.RemoteAddr); err == nil {
+		return addrKey(ap.Addr())
 	}
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	return r.RemoteAddr
+}
+
+func addrKey(a netip.Addr) string {
+	a = a.Unmap()
+	if a.Is4() {
+		return a.String()
+	}
+	p, err := a.Prefix(64)
 	if err != nil {
-		return r.RemoteAddr
+		return a.String()
 	}
-	return host
+	return p.String()
 }
 
 func reply(w http.ResponseWriter, code int, v any) {
@@ -183,6 +192,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) order(w http.ResponseWriter, r *http.Request) {
+	if mt, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type")); mt != "application/json" {
+		fail(w, http.StatusUnsupportedMediaType, "send JSON with mind, service and prompt")
+		return
+	}
 	dec := json.NewDecoder(io.LimitReader(r.Body, maxBody))
 	dec.DisallowUnknownFields()
 	var req Request
@@ -195,7 +208,7 @@ func (h *Handler) order(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	ip := clientIP(r)
+	ip := clientKey(r)
 	d := h.Limiter.Take(ip)
 	if !d.OK {
 		w.Header().Set("Retry-After", strconv.Itoa(int(d.RetryAfter.Seconds())+1))
@@ -208,17 +221,32 @@ func (h *Handler) order(w http.ResponseWriter, r *http.Request) {
 	}
 	job, err := h.Orderer.Order(r.Context(), o)
 	if err != nil {
-		h.Limiter.GiveBack(ip)
-		for _, m := range refusals {
-			if strings.Contains(err.Error(), m) {
-				fail(w, http.StatusConflict, m)
-				return
-			}
-		}
-		log.Printf("tavern: order for gnome %d failed: %v", o.Mind, err)
-		fail(w, http.StatusBadGateway, "the testnet did not take the order: try again in a minute")
+		h.failed(w, ip, o, err)
 		return
 	}
 	log.Printf("tavern: job %d for gnome %d", job, o.Mind)
 	reply(w, http.StatusOK, map[string]int64{"job": job})
+}
+
+func (h *Handler) failed(w http.ResponseWriter, ip string, o Order, err error) {
+	if errors.Is(err, ErrNotSent) {
+		h.Limiter.GiveBack(ip)
+	}
+	var refused Refused
+	if errors.As(err, &refused) {
+		fail(w, http.StatusConflict, string(refused))
+		return
+	}
+	for _, m := range refusals {
+		if strings.Contains(err.Error(), m.chain) {
+			fail(w, http.StatusConflict, m.visitor)
+			return
+		}
+	}
+	log.Printf("tavern: order for gnome %d failed: %v", o.Mind, err)
+	if strings.Contains(err.Error(), "insufficient funds") {
+		fail(w, http.StatusServiceUnavailable, "the free-try wallet is empty for now: connect Adena to hire a gnome yourself")
+		return
+	}
+	fail(w, http.StatusBadGateway, "the testnet did not take the order: try again in a minute")
 }

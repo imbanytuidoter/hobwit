@@ -10,7 +10,6 @@ import (
 	"os/signal"
 	"strconv"
 	"strings"
-	"sync"
 	"syscall"
 	"time"
 
@@ -24,8 +23,10 @@ import (
 	"hungryminds/worker/tavern"
 )
 
+const maxFreePrice int64 = 100_000
+
 type chainOrderer struct {
-	mu     sync.Mutex
+	turn   chan struct{}
 	client *gnoclient.Client
 	path   string
 	addr   crypto.Address
@@ -41,32 +42,43 @@ func unquote(qeval string) (string, error) {
 	return strconv.Unquote(strings.TrimSuffix(strings.TrimPrefix(s, "("), " string)"))
 }
 
-func (c *chainOrderer) Order(_ context.Context, o tavern.Order) (int64, error) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
+func notSent(what string, err error) error {
+	return fmt.Errorf("%s: %w: %v", what, tavern.ErrNotSent, err)
+}
+
+func (c *chainOrderer) Order(ctx context.Context, o tavern.Order) (int64, error) {
+	select {
+	case c.turn <- struct{}{}:
+	case <-ctx.Done():
+		return 0, notSent("wait for turn", ctx.Err())
+	}
+	defer func() { <-c.turn }()
 	raw, _, err := c.client.QEval(c.path, fmt.Sprintf("MindJSON(%d)", o.Mind))
 	if err != nil {
-		return 0, fmt.Errorf("read gnome %d: %w", o.Mind, err)
+		return 0, notSent(fmt.Sprintf("read gnome %d", o.Mind), err)
 	}
 	mind, err := unquote(raw)
 	if err != nil {
-		return 0, fmt.Errorf("read gnome %d: %w", o.Mind, err)
+		return 0, notSent(fmt.Sprintf("read gnome %d", o.Mind), err)
 	}
-	price, err := tavern.ServicePrice(mind, o.Service)
+	price, err := tavern.FreePrice(mind, o.Service, maxFreePrice)
 	if err != nil {
 		return 0, err
 	}
 	rawFee, _, err := c.client.QEval(c.path, "DeliveryFee()")
 	if err != nil {
-		return 0, fmt.Errorf("read delivery fee: %w", err)
+		return 0, notSent("read delivery fee", err)
 	}
 	fee, err := tavern.ParseInt64(rawFee)
 	if err != nil {
-		return 0, fmt.Errorf("read delivery fee: %w", err)
+		return 0, notSent("read delivery fee", err)
 	}
 	acc, _, err := c.client.QueryAccount(c.addr)
 	if err != nil {
-		return 0, fmt.Errorf("account: %w", err)
+		return 0, notSent("account", err)
+	}
+	if ctx.Err() != nil {
+		return 0, notSent("visitor left", ctx.Err())
 	}
 	cfg := gnoclient.BaseTxCfg{GasFee: c.fee, GasWanted: c.gas, AccountNumber: acc.AccountNumber, SequenceNumber: acc.Sequence}
 	msg := vm.MsgCall{
@@ -81,7 +93,7 @@ func (c *chainOrderer) Order(_ context.Context, o tavern.Order) (int64, error) {
 		return 0, fmt.Errorf("order: %w", err)
 	}
 	if res.CheckTx.IsErr() {
-		return 0, errors.New("order check: " + res.CheckTx.Log)
+		return 0, notSent("order check", errors.New(res.CheckTx.Log))
 	}
 	if res.DeliverTx.IsErr() {
 		return 0, errors.New("order: " + res.DeliverTx.Log)
@@ -110,7 +122,7 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("tavern key: %w", err)
 	}
-	rpc, err := rpcclient.NewHTTPClient(env("GNO_RPC", "https://rpc.onyx.testnets.gno.land:443"))
+	rpc, err := rpcclient.NewHTTPClient(env("GNO_RPC", "https://rpc.onyx.testnets.gno.land:443"), rpcclient.WithRequestTimeout(30*time.Second))
 	if err != nil {
 		return fmt.Errorf("rpc: %w", err)
 	}
@@ -120,6 +132,7 @@ func run() error {
 		return errors.New("TAVERN_DAILY must be a positive integer")
 	}
 	orderer := &chainOrderer{
+		turn:   make(chan struct{}, 1),
 		client: &gnoclient.Client{Signer: signer, RPCClient: rpc},
 		path:   env("REALM", "gno.land/r/g1zk3x6hfrdcscf2nzkgymjvcqna0vq5k4m48tj2/hungryminds/v7"),
 		addr:   info.GetAddress(),
@@ -128,7 +141,7 @@ func run() error {
 	}
 	h := &tavern.Handler{Orderer: orderer, Limiter: tavern.NewLimiter(10*time.Minute, daily, time.Now), Wallet: info.GetAddress().String()}
 	mux := http.NewServeMux()
-	mux.Handle("/api/try", h)
+	mux.Handle("/api/try", http.TimeoutHandler(h, 50*time.Second, `{"error":"the testnet is slow right now: try again in a minute"}`))
 	srv := &http.Server{Addr: env("TAVERN_ADDR", "127.0.0.1:3221"), Handler: mux, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 60 * time.Second}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

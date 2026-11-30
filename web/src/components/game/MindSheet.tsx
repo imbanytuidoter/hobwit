@@ -11,7 +11,7 @@ import type { Job, MindFull } from "@/chain/types"
 import { useChain } from "@/state/chain"
 import { fx } from "@/state/fx"
 import { errText, gnot, rating, shortAddr, toUgnot } from "@/lib/format"
-import { FREE_PROMPT_MAX, orderFree, readTryStatus, type TryStatus } from "@/lib/tavern"
+import { FREE_PROMPT_MAX, freePromptFits, orderFree, readTryStatus, type TryStatus } from "@/lib/tavern"
 import { cn } from "@/lib/utils"
 import { Avatar, FoodBar, MoodChip, Stat, useMedia } from "./bits"
 import { JobCard } from "./JobCard"
@@ -374,7 +374,7 @@ function FreeTry({ mind, sid, prompt, onDone }: { mind: MindFull; sid: number; p
 
   if (!status) return null
   const text = prompt.trim()
-  const tooLong = [...text].length > FREE_PROMPT_MAX
+  const tooLong = !freePromptFits(text)
 
   async function go() {
     setBusy(true)

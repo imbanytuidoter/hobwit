@@ -1,6 +1,12 @@
 export type TryStatus = { left: number; wallet: string; perAddressMinutes: number }
 
 export const FREE_PROMPT_MAX = 280
+const REALM_PROMPT_BYTES = 1000
+
+export function freePromptFits(text: string): boolean {
+  const t = text.trim()
+  return [...t].length <= FREE_PROMPT_MAX && new TextEncoder().encode(t).length <= REALM_PROMPT_BYTES
+}
 
 export async function readTryStatus(): Promise<TryStatus | null> {
   try {
