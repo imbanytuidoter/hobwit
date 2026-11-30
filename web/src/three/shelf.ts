@@ -25,6 +25,7 @@ export type Shelf = {
 
 const SPACING = 2.3
 const HEADROOM = 0.3
+const PICK_HEIGHT = 2.4
 
 export function mood3d(m: MoodName): Mood3D {
   switch (m) {
@@ -199,9 +200,31 @@ export function createShelf(host: HTMLElement, reducedMotion: boolean, figure: F
     if (reducedMotion) s.render()
   }
 
+  function nearest(e: PointerEvent) {
+    const r = host.getBoundingClientRect()
+    const px = e.clientX - r.left
+    const py = e.clientY - r.top
+    s.camera.updateMatrixWorld()
+    let best = -1
+    let bestD = Infinity
+    units.forEach((u, i) => {
+      u.lift.getWorldPosition(tmp)
+      const foot = s.project(tmp.clone())
+      tmp.y += PICK_HEIGHT
+      const head = s.project(tmp)
+      const half = Math.abs(foot.y - head.y) * 0.45
+      if (py < head.y - half * 0.6 || py > foot.y + half * 0.3) return
+      const d = Math.abs(px - foot.x)
+      if (d < half && d < bestD) {
+        best = i
+        bestD = d
+      }
+    })
+    return best
+  }
+
   function down(e: PointerEvent) {
-    const hit = s.pick(e, units.map((u) => u.mind.group))
-    const i = units.findIndex((u) => u.mind === hit)
+    const i = nearest(e)
     if (i >= 0) {
       setSelected(i)
       selectFn(units[i].id)
