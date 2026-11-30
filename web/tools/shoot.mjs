@@ -1,10 +1,10 @@
-import { createRequire } from 'node:module'
-const require = createRequire('/home/claude/.npm/_npx/9833c18b2d85bc59/node_modules/')
-const { chromium } = require('playwright-core')
+import { fileURLToPath } from 'node:url'
+import { chromium } from 'playwright-core'
+const shots = fileURLToPath(new URL('../../shots/', import.meta.url))
 
 const url = process.argv[2] || 'http://127.0.0.1:18780/'
-const out = process.argv[3] || '/root/hungry-minds-gno/shots/web'
-const browser = await chromium.launch({ executablePath: '/opt/google/chrome/chrome', headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage'] })
+const out = process.argv[3] || shots + 'web'
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/opt/google/chrome/chrome', headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage'] })
 const report = {}
 for (const [name, vp] of [['desktop', { width: 1440, height: 900 }], ['mobile', { width: 390, height: 844 }]]) {
   const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 1 })

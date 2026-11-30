@@ -3,7 +3,8 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
-const web = process.env.HM_WEB || "/home/claude/hungry-minds/web";
+const web = process.env.HM_WEB;
+if (!web) throw new Error("Set HM_WEB to the web folder of the Hungry Minds repository");
 const { BODY, D, eyes, hats, outfits, onTone, TONE_BASE, TONE_DARK, TONE_CONTRAST, CLASH_DISTANCE, SHADE_DISTANCE } = await import(join(web, "lib/game/glossyParts.ts"));
 const { PALETTE, TONES } = await import(join(web, "lib/game/look.ts"));
 

@@ -96,7 +96,7 @@ cd worker && go build -o hm-gno-worker .
 PHALA_KEY_FILE=… KEY_HOME=… KEY_NAME=worker KEY_PASSWORD_FILE=… ./hm-gno-worker
 ```
 
-The tools are gno v1.8.0-rc.1 (the version Onyx runs) and Go 1.25.
+The tools are gno v1.8.0 (commit fc79041, the version Onyx runs) and Go 1.25.
 
 ## Known limits
 

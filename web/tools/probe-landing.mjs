@@ -1,7 +1,7 @@
-import { createRequire } from 'node:module'
-const require = createRequire('/home/claude/.npm/_npx/9833c18b2d85bc59/node_modules/')
-const { chromium } = require('playwright-core')
-const browser = await chromium.launch({ executablePath: '/opt/google/chrome/chrome', headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage'] })
+import { fileURLToPath } from 'node:url'
+import { chromium } from 'playwright-core'
+const shots = fileURLToPath(new URL('../../shots/', import.meta.url))
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/opt/google/chrome/chrome', headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage'] })
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } })
 const page = await ctx.newPage()
 page.on('console', (m) => console.log('console', m.type(), m.text().slice(0, 200)))
@@ -18,5 +18,5 @@ console.log(JSON.stringify(await page.evaluate(() => {
   const hit = document.elementFromPoint(640, 400)
   return { scrollY: window.scrollY, docH: document.documentElement.scrollHeight, storyTop: el.offsetTop, storyH: el.offsetHeight, sticky: [r.top, r.height], canvas: c ? [c.width, c.height, c.getBoundingClientRect().top] : null, hit: hit ? hit.tagName + '.' + hit.className.slice(0, 60) : null, navTop: document.querySelector('header').getBoundingClientRect().top }
 })))
-await page.screenshot({ path: '/root/hungry-minds-gno/shots/probe-landing.jpg', type: 'jpeg', quality: 60, timeout: 300000 })
+await page.screenshot({ path: shots + 'probe-landing.jpg', type: 'jpeg', quality: 60, timeout: 300000 })
 await browser.close()

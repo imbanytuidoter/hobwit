@@ -2,7 +2,7 @@ module hungryminds/worker
 
 go 1.25.9
 
-require github.com/gnolang/gno v0.0.0
+require github.com/gnolang/gno v1.8.0
 
 require (
 	github.com/peterbourgon/ff/v3 v3.4.0 // indirect
@@ -101,5 +101,3 @@ require (
 	google.golang.org/protobuf v1.36.11 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
-
-replace github.com/gnolang/gno => /home/claude/opt/gno-v1.8.0-rc.1
