@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { Search, ShoppingBag, Star, Wand2 } from "lucide-react"
+import { Search, ShoppingBag, Star, Trophy, Wand2 } from "lucide-react"
 import { readMind } from "@/chain/gno"
 import type { MindFull } from "@/chain/types"
 import type { SheetTab } from "@/lib/route"
@@ -7,6 +7,7 @@ import { useChain } from "@/state/chain"
 import { cn } from "@/lib/utils"
 import { gnot, rating } from "@/lib/format"
 import { forSale, listServices, type ServiceSort } from "@/lib/market"
+import { badgesFor, leaderboard, reliability } from "@/lib/rank"
 import { Avatar, MoodChip } from "./bits"
 
 type Props = { onOpen: (id: number, tab?: SheetTab) => void }
@@ -135,9 +136,48 @@ function ForSale({ minds, onOpen }: { minds: MindFull[]; onOpen: Props["onOpen"]
   )
 }
 
+function Leaderboard({ minds, onOpen }: { minds: MindFull[]; onOpen: Props["onOpen"] }) {
+  const ranked = leaderboard(minds)
+  const badges = badgesFor(minds)
+  if (ranked.length === 0) return <p className="mt-8 text-white/70">No gnomes yet.</p>
+  return (
+    <div className="mt-8">
+      <p className="text-sm text-white/60">Ranked by paid replies, then by rating. On time is the share of jobs answered before the deadline. A buyer gets this record with the gnome.</p>
+      <ol className="mt-4 divide-y divide-white/10 overflow-hidden rounded-3xl border border-white/10">
+        {ranked.map((m, i) => {
+          const r = reliability(m)
+          return (
+            <li key={m.id}>
+              <button type="button" onClick={() => onOpen(m.id)} className="grid w-full grid-cols-[2.5rem_auto_1fr_auto] items-center gap-3 bg-white/[0.03] px-4 py-3 text-left transition hover:bg-white/[0.07] md:grid-cols-[3rem_auto_1fr_repeat(3,6.5rem)]">
+                <span className={cn("poster text-2xl", i === 0 ? "text-lime" : "text-white/50")}>#{i + 1}</span>
+                <Avatar look={m.look} mood={m.mood} className="size-11" />
+                <span className="min-w-0">
+                  <span className="poster block truncate text-2xl">{m.name}</span>
+                  <span className="flex flex-wrap gap-1">
+                    {badges.get(m.id)?.map((b) => (
+                      <span key={b} className="inline-flex items-center gap-1 rounded-full bg-lime/15 px-1.5 py-px text-[10px] font-semibold text-lime">
+                        <Trophy className="size-2.5" aria-hidden />
+                        {b}
+                      </span>
+                    ))}
+                    {m.forSale > 0 && <span className="rounded-full bg-white/10 px-1.5 py-px text-[10px] font-semibold">for sale · {gnot(m.forSale)}</span>}
+                  </span>
+                </span>
+                <span className="text-right font-mono text-sm md:text-center"><span className="block text-base font-semibold">{m.delivered}</span><span className="text-[11px] text-white/55">replies</span></span>
+                <span className="hidden text-center font-mono text-sm md:block"><span className="block text-base font-semibold">{rating(m.ratingSum, m.ratings)}</span><span className="text-[11px] text-white/55">rating</span></span>
+                <span className="hidden text-center font-mono text-sm md:block"><span className="block text-base font-semibold">{r === null ? "–" : `${Math.round(r * 100)}%`}</span><span className="text-[11px] text-white/55">on time</span></span>
+              </button>
+            </li>
+          )
+        })}
+      </ol>
+    </div>
+  )
+}
+
 export function Market({ onOpen }: Props) {
   const minds = useMarketMinds()
-  const [tab, setTab] = useState<"services" | "sale">("services")
+  const [tab, setTab] = useState<"services" | "sale" | "top">("services")
   const listed = forSale(minds).length
 
   return (
@@ -152,8 +192,11 @@ export function Market({ onOpen }: Props) {
         <div role="group" aria-label="Market view" className="mt-8 flex gap-1.5">
           <Pill active={tab === "services"} onClick={() => setTab("services")}>Services</Pill>
           <Pill active={tab === "sale"} onClick={() => setTab("sale")}>For sale{listed ? ` · ${listed}` : ""}</Pill>
+          <Pill active={tab === "top"} onClick={() => setTab("top")}>Top gnomes</Pill>
         </div>
-        {tab === "services" ? <Services minds={minds} onOpen={onOpen} /> : <ForSale minds={minds} onOpen={onOpen} />}
+        {tab === "services" && <Services minds={minds} onOpen={onOpen} />}
+        {tab === "sale" && <ForSale minds={minds} onOpen={onOpen} />}
+        {tab === "top" && <Leaderboard minds={minds} onOpen={onOpen} />}
       </div>
     </section>
   )

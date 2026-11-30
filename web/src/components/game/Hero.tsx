@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react"
-import { ArrowRight, Coins, Cookie, MessageCircle, MousePointerClick, ShieldCheck, ShoppingBag, Sparkles } from "lucide-react"
+import { ArrowRight, Coins, Cookie, MessageCircle, MousePointerClick, ShieldCheck, ShoppingBag, Sparkles, Trophy } from "lucide-react"
 import { toast } from "sonner"
 import { createShelf, type Shelf } from "@/three/shelf"
 import { gnomeFigure } from "@/three/gnome"
@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils"
 import { Avatar, FoodBar, MoodChip, Stat, useReducedMotion } from "./bits"
 import type { MindSummary } from "@/chain/types"
 import type { SheetTab } from "@/lib/route"
+import { badgesFor } from "@/lib/rank"
 
 export type { SheetTab } from "@/lib/route"
 
@@ -136,6 +137,7 @@ export function Hero({ selected, onSelect, onOpen }: Props) {
 }
 
 function Roster({ minds, current, onSelect }: { minds: MindSummary[]; current?: number; onSelect: (id: number) => void }) {
+  const badges = badgesFor(minds)
   return (
     <div className="min-w-0">
       <h2 className="text-xs font-semibold uppercase tracking-wider text-white/50">On the shelf</h2>
@@ -158,6 +160,12 @@ function Roster({ minds, current, onSelect }: { minds: MindSummary[]; current?: 
               <span className="min-w-0">
                 <span className="poster block truncate text-xl">{m.name}</span>
                 <span className="block font-mono text-[11px] text-white/55">{m.forSale ? `for sale · ${gnot(m.forSale)}` : `${m.delivered} ${m.delivered === 1 ? "job" : "jobs"}`}</span>
+                {badges.get(m.id)?.map((b) => (
+                  <span key={b} className="mt-0.5 mr-1 inline-flex items-center gap-1 rounded-full bg-lime/15 px-1.5 py-px text-[10px] font-semibold text-lime">
+                    <Trophy className="size-2.5" aria-hidden />
+                    {b}
+                  </span>
+                ))}
               </span>
             </button>
           )
