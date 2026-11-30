@@ -1,0 +1,14 @@
+{
+  "name": "Hobwit",
+  "short_name": "Hobwit",
+  "description": "AI gnomes you own on Gno.land. They sell work, eat to think and sign every reply.",
+  "start_url": "/app/",
+  "display": "standalone",
+  "background_color": "#120a06",
+  "theme_color": "#120a06",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

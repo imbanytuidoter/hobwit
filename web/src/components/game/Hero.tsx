@@ -109,7 +109,7 @@ export function Hero({ selected, onSelect, onOpen }: Props) {
       </div>
 
       <div className="gutter relative pb-14">
-        <div className="mx-auto grid max-w-[1400px] gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
+        <div className="mx-auto grid max-w-[1400px] grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
           {living.length > 0 && <Roster minds={living} current={current?.id} onSelect={onSelect} />}
           {current && <Selected mind={current} onOpen={onOpen} />}
         </div>

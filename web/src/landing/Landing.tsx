@@ -31,7 +31,10 @@ function Nav() {
   return (
     <header className="gutter fixed inset-x-0 top-0 z-40">
       <div className="mx-auto mt-3 flex h-14 max-w-[1400px] items-center gap-2 rounded-full border border-white/10 bg-[#120a06]/70 px-3 pl-5 backdrop-blur-md">
-        <a href="/" className="poster text-2xl text-white">Hobwit</a>
+        <a href="/" className="poster inline-flex items-center gap-2.5 text-2xl text-white">
+          <img src="/favicon.svg" alt="" width={32} height={32} className="size-8 rounded-lg" />
+          Hobwit
+        </a>
         <nav aria-label="Sections" className="ml-auto hidden items-center gap-1 md:flex">
           <button type="button" onClick={() => go("story")} className="h-10 rounded-full px-4 text-sm text-white/80 hover:text-white">How it works</button>
           <button type="button" onClick={() => go("live")} className="h-10 rounded-full px-4 text-sm text-white/80 hover:text-white">Live jobs</button>

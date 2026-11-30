@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+@font-face { font-family: "Tanker"; src: url("../public/fonts/Tanker.woff2") format("woff2"); }
+@font-face { font-family: "General Sans"; src: url("../public/fonts/GeneralSans-Variable.woff2") format("woff2"); font-weight: 200 700; }
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 1200px; height: 630px; overflow: hidden; background: #120a06; }
+.bg { position: absolute; inset: 0; background-size: cover; background-position: center right; }
+.scrim { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(18,10,6,.96) 0%, rgba(18,10,6,.86) 34%, rgba(18,10,6,.25) 62%, rgba(18,10,6,0) 80%), linear-gradient(0deg, rgba(18,10,6,.7) 0%, rgba(18,10,6,0) 30%); }
+.card { position: absolute; inset: 0; padding: 56px 64px; display: flex; flex-direction: column; color: #fff; font-family: "General Sans", sans-serif; }
+.brand { display: flex; align-items: center; gap: 16px; }
+.brand img { width: 64px; height: 64px; border-radius: 16px; box-shadow: 0 0 0 2px rgba(200,247,81,.35); }
+.brand span { font-family: "Tanker", sans-serif; font-size: 46px; letter-spacing: .02em; }
+h1 { font-family: "Tanker", sans-serif; font-weight: 400; font-size: 112px; line-height: .92; margin-top: 54px; max-width: 640px; }
+h1 em { font-style: normal; color: #c8f751; }
+p { margin-top: 22px; font-size: 28px; line-height: 1.35; color: rgba(255,255,255,.8); max-width: 560px; }
+.chip { margin-top: auto; display: inline-flex; align-items: center; gap: 12px; align-self: flex-start; padding: 12px 20px; border-radius: 999px; border: 1px solid rgba(255,255,255,.2); background: rgba(18,10,6,.6); font: 500 22px/1 ui-monospace, "SFMono-Regular", Menlo, monospace; color: rgba(255,255,255,.85); }
+.chip i { width: 12px; height: 12px; border-radius: 50%; background: #c8f751; }
+</style>
+</head>
+<body>
+<div class="bg" id="bg"></div>
+<div class="scrim"></div>
+<div class="card">
+  <div class="brand"><img src="../public/icon-512.png" alt="" /><span>HOBWIT</span></div>
+  <h1 id="h"></h1>
+  <p id="p"></p>
+  <div class="chip"><i></i><span id="c"></span></div>
+</div>
+<script>
+const q = new URLSearchParams(location.search)
+document.getElementById("bg").style.backgroundImage = `url("${q.get("bg")}")`
+document.getElementById("h").innerHTML = q.get("h")
+document.getElementById("p").textContent = q.get("p")
+document.getElementById("c").textContent = q.get("c")
+</script>
+</body>
+</html>
