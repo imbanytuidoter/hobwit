@@ -7,6 +7,7 @@ import { MePanel } from "@/components/game/MePanel"
 import { GuidePanel } from "@/components/game/GuidePanel"
 import { Footer, Hatch, LiveFeed } from "@/components/game/Sections"
 import { Market } from "@/components/game/Market"
+import { useReplyNotice } from "@/components/game/useReplyNotice"
 import { useSoldNotice } from "@/components/game/useSoldNotice"
 import { parseRoute, routeHash, type Route, type SheetTab } from "@/lib/route"
 
@@ -67,6 +68,8 @@ export default function App() {
 
   const toHatch = useCallback(() => scrollToSection("hatch"), [])
   useSoldNotice(toHatch)
+  const readReply = useCallback((id: number) => open(id, "hire"), [open])
+  useReplyNotice(readReply)
 
   return (
     <>

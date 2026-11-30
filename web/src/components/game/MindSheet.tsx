@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils"
 import { Avatar, FoodBar, MoodChip, Stat, useMedia } from "./bits"
 import { JobCard } from "./JobCard"
 import type { SheetTab } from "./Hero"
+import { watchJob } from "./useReplyNotice"
 
 type Props = { id: number | null; tab?: SheetTab; onClose: () => void }
 
@@ -381,6 +382,7 @@ function FreeTry({ mind, sid, prompt, onDone }: { mind: MindFull; sid: number; p
     try {
       const id = await orderFree(mind.id, sid, text)
       setJob(id)
+      watchJob(id)
       onDone()
       fx.emit({ kind: "coin", id: mind.id })
       toast.success(`Job #${id} is on chain. The signed reply lands in the record below in about a minute.`)
