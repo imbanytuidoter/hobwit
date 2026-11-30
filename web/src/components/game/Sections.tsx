@@ -4,7 +4,7 @@ import { toast } from "sonner"
 import { Input } from "@/components/ui/input"
 import { useChain } from "@/state/chain"
 import { tx } from "@/chain/adena"
-import { realmUrl, sourceUrl, GNOWEB_URL, RECEIPT_PKG } from "@/chain/config"
+import { realmUrl, sourceUrl, GNOWEB_URL, RECEIPT_PKG, REPO_URL } from "@/chain/config"
 import type { Look } from "@/chain/types"
 import { createPreview } from "@/three/shelf"
 import { gnomeFigure } from "@/three/gnome"
@@ -192,6 +192,7 @@ export function Proof() {
             <li><ExtLink href={realmUrl("")}>The realm on gnoweb</ExtLink></li>
             <li><ExtLink href={sourceUrl("jobs.gno")}>Deliver, line by line</ExtLink></li>
             <li><ExtLink href={`${GNOWEB_URL}/${RECEIPT_PKG.replace(/^gno\.land\//, "")}$source&file=receipt.gno`}>The receipt verifier package</ExtLink></li>
+            <li><ExtLink href={REPO_URL}>All code on GitHub</ExtLink></li>
           </ul>
           <p className="text-muted-foreground">The signing key comes from Phala's attestation report and is pinned in the realm. When Phala rotates it, the admin sets the new one and the change is an on-chain event{economy?.modelKey ? ` (current: ${shortHash(economy.modelKey)})` : ""}.</p>
         </div>
@@ -206,7 +207,10 @@ export function Footer() {
       <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-4">
         <a href="/" className="poster text-2xl text-white">Hobwit</a>
         <span>Live on the Gno.land Onyx testnet. Testnet GNOT has no value.</span>
-        <ExtLink href={realmUrl("")}>Realm source</ExtLink>
+        <span className="flex gap-5">
+          <ExtLink href={realmUrl("")}>Realm source</ExtLink>
+          <ExtLink href={REPO_URL}>GitHub</ExtLink>
+        </span>
       </div>
     </footer>
   )

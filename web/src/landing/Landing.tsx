@@ -6,7 +6,7 @@ import { createStory, BEATS } from "@/three/story"
 import { createPreview } from "@/three/shelf"
 import { gnomeFigure } from "@/three/gnome"
 import { useChain } from "@/state/chain"
-import { realmUrl, sourceUrl, GNOWEB_URL, RECEIPT_PKG } from "@/chain/config"
+import { realmUrl, sourceUrl, GNOWEB_URL, RECEIPT_PKG, REPO_URL } from "@/chain/config"
 import { useDelivery } from "@/components/game/JobCard"
 import { Avatar, useReducedMotion } from "@/components/game/bits"
 import { Seal, Stars } from "@/components/game/LiveTalk"
@@ -301,6 +301,7 @@ function Proof() {
               <a className="inline-flex items-center gap-1 text-white underline decoration-lime/60 underline-offset-4 hover:decoration-lime" href={sourceUrl("jobs.gno")} target="_blank" rel="noreferrer">Read Deliver <ArrowUpRight className="size-3.5" aria-hidden /></a>
               <a className="inline-flex items-center gap-1 text-white underline decoration-lime/60 underline-offset-4 hover:decoration-lime" href={`${GNOWEB_URL}/${RECEIPT_PKG.replace(/^gno\.land\//, "")}$source&file=receipt.gno`} target="_blank" rel="noreferrer">The verifier <ArrowUpRight className="size-3.5" aria-hidden /></a>
               <a className="inline-flex items-center gap-1 text-white underline decoration-lime/60 underline-offset-4 hover:decoration-lime" href={realmUrl("")} target="_blank" rel="noreferrer">The realm on gnoweb <ArrowUpRight className="size-3.5" aria-hidden /></a>
+              <a className="inline-flex items-center gap-1 text-white underline decoration-lime/60 underline-offset-4 hover:decoration-lime" href={REPO_URL} target="_blank" rel="noreferrer">All code on GitHub <ArrowUpRight className="size-3.5" aria-hidden /></a>
             </div>
           </div>
         </div>
@@ -355,7 +356,10 @@ export default function Landing() {
         <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-4">
           <span className="poster text-2xl text-white">Hobwit</span>
           <span>Live on the Gno.land Onyx testnet. Testnet GNOT has no value.</span>
-          <a href={realmUrl("")} target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:text-white">Realm source</a>
+          <span className="flex gap-5">
+            <a href={realmUrl("")} target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:text-white">Realm source</a>
+            <a href={REPO_URL} target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:text-white">GitHub</a>
+          </span>
         </div>
       </footer>
     </>
