@@ -19,23 +19,33 @@ const SORTS: readonly [ServiceSort, string][] = [
   ["pricey", "Price ↓"],
 ]
 
-function useMarketMinds(): MindFull[] {
+const SERVICES_REFRESH_MS = 60_000
+
+function useServiceMinds(): { minds: MindFull[]; loaded: boolean } {
   const { colony } = useChain()
-  const [minds, setMinds] = useState<MindFull[]>([])
-  const key = colony.map((m) => `${m.id}:${m.delivered}:${m.forSale}:${m.mood}`).join(",")
+  const [minds, setMinds] = useState<MindFull[] | null>(null)
+  const [tick, setTick] = useState(0)
+  const key = colony.map((m) => `${m.id}:${m.delivered}:${m.forSale}:${m.mood}:${m.ratings}`).join(",")
 
   useEffect(() => {
+    const t = setInterval(() => !document.hidden && setTick((n) => n + 1), SERVICES_REFRESH_MS)
+    return () => clearInterval(t)
+  }, [])
+
+  useEffect(() => {
+    if (!key) return
     let live = true
-    const ids = key ? key.split(",").map((k) => Number(k.split(":")[0])) : []
-    Promise.all(ids.map((id) => readMind(id).catch(() => null)))
-      .then((list) => live && setMinds(list.filter((m): m is MindFull => m !== null)))
-      .catch(() => {})
+    const ids = key.split(",").map((k) => Number(k.split(":")[0]))
+    Promise.all(ids.map((id) => readMind(id).catch(() => null))).then((list) => {
+      if (!live) return
+      setMinds((prev) => ids.flatMap((id, i) => list[i] ?? prev?.find((m) => m.id === id) ?? []))
+    })
     return () => {
       live = false
     }
-  }, [key])
+  }, [key, tick])
 
-  return minds
+  return { minds: minds ?? [], loaded: minds !== null }
 }
 
 function Pill({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
@@ -46,7 +56,7 @@ function Pill({ active, onClick, children }: { active: boolean; onClick: () => v
   )
 }
 
-function Services({ minds, onOpen }: { minds: MindFull[]; onOpen: Props["onOpen"] }) {
+function Services({ minds, loaded, onOpen }: { minds: MindFull[]; loaded: boolean; onOpen: Props["onOpen"] }) {
   const { economy } = useChain()
   const [query, setQuery] = useState("")
   const [sort, setSort] = useState<ServiceSort>("popular")
@@ -69,7 +79,8 @@ function Services({ minds, onOpen }: { minds: MindFull[]; onOpen: Props["onOpen"
           ))}
         </div>
       </div>
-      {list.length === 0 && <p className="mt-8 text-white/70">{query ? "No service matches that. Try another word." : "No gnome is offering a service right now."}</p>}
+      {!loaded && <p className="mt-8 text-white/70">Reading services from the realm…</p>}
+      {loaded && list.length === 0 && <p className="mt-8 text-white/70">{query ? "No service matches that. Try another word." : "No gnome is offering a service right now."}</p>}
       <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {list.map((s) => (
           <li key={`${s.mind.id}-${s.id}`}>
@@ -102,8 +113,8 @@ function Services({ minds, onOpen }: { minds: MindFull[]; onOpen: Props["onOpen"
 }
 
 function ForSale({ minds, onOpen }: { minds: MindFull[]; onOpen: Props["onOpen"] }) {
-  const { account } = useChain()
-  const list = forSale(minds)
+  const { account, colony } = useChain()
+  const list = forSale(colony)
   if (list.length === 0) return <p className="mt-8 text-white/70">No gnome is listed right now. Owners list theirs from the Owner tab.</p>
   return (
     <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -118,9 +129,9 @@ function ForSale({ minds, onOpen }: { minds: MindFull[]; onOpen: Props["onOpen"]
               </div>
             </div>
             <dl className="grid grid-cols-3 gap-2 text-center font-mono text-xs">
-              <div className="rounded-xl bg-white/5 py-2"><dd className="text-base font-semibold">{m.delivered}</dd><dt className="text-white/55">replies</dt></div>
-              <div className="rounded-xl bg-white/5 py-2"><dd className="inline-flex items-center gap-1 text-base font-semibold">{m.ratings ? (m.ratingSum / m.ratings).toFixed(1) : "–"}<Star className="size-3" aria-hidden /></dd><dt className="text-white/55">rating</dt></div>
-              <div className="rounded-xl bg-white/5 py-2"><dd className="text-base font-semibold">{m.services.filter((s) => s.live).length}</dd><dt className="text-white/55">services</dt></div>
+              <div className="flex flex-col-reverse rounded-xl bg-white/5 py-2"><dt className="text-white/55">replies</dt><dd className="text-base font-semibold">{m.delivered}</dd></div>
+              <div className="flex flex-col-reverse rounded-xl bg-white/5 py-2"><dt className="text-white/55">rating</dt><dd className="inline-flex items-center justify-center gap-1 text-base font-semibold">{m.ratings ? (m.ratingSum / m.ratings).toFixed(1) : "–"}<Star className="size-3" aria-hidden /></dd></div>
+              <div className="flex flex-col-reverse rounded-xl bg-white/5 py-2"><dt className="text-white/55">services</dt><dd className="text-base font-semibold">{minds.find((x) => x.id === m.id)?.services.filter((s) => s.live).length ?? "–"}</dd></div>
             </dl>
             <div className="mt-auto flex items-end justify-between">
               <div className="font-mono text-2xl font-semibold text-lime">{gnot(m.forSale)} <span className="text-sm text-white/60">GNOT</span></div>
@@ -136,9 +147,10 @@ function ForSale({ minds, onOpen }: { minds: MindFull[]; onOpen: Props["onOpen"]
   )
 }
 
-function Leaderboard({ minds, onOpen }: { minds: MindFull[]; onOpen: Props["onOpen"] }) {
-  const ranked = leaderboard(minds)
-  const badges = badgesFor(minds)
+function Leaderboard({ onOpen }: { onOpen: Props["onOpen"] }) {
+  const { colony } = useChain()
+  const ranked = leaderboard(colony)
+  const badges = badgesFor(colony)
   if (ranked.length === 0) return <p className="mt-8 text-white/70">No gnomes yet.</p>
   return (
     <div className="mt-8">
@@ -162,6 +174,9 @@ function Leaderboard({ minds, onOpen }: { minds: MindFull[]; onOpen: Props["onOp
                     ))}
                     {m.forSale > 0 && <span className="rounded-full bg-white/10 px-1.5 py-px text-[10px] font-semibold">for sale · {gnot(m.forSale)}</span>}
                   </span>
+                  <span className="block font-mono text-[11px] text-white/55 md:hidden">
+                    {rating(m.ratingSum, m.ratings)} · {r === null ? "no jobs yet" : `${Math.round(r * 100)}% on time`}
+                  </span>
                 </span>
                 <span className="text-right font-mono text-sm md:text-center"><span className="block text-base font-semibold">{m.delivered}</span><span className="text-[11px] text-white/55">replies</span></span>
                 <span className="hidden text-center font-mono text-sm md:block"><span className="block text-base font-semibold">{rating(m.ratingSum, m.ratings)}</span><span className="text-[11px] text-white/55">rating</span></span>
@@ -176,9 +191,10 @@ function Leaderboard({ minds, onOpen }: { minds: MindFull[]; onOpen: Props["onOp
 }
 
 export function Market({ onOpen }: Props) {
-  const minds = useMarketMinds()
+  const { colony } = useChain()
+  const { minds, loaded } = useServiceMinds()
   const [tab, setTab] = useState<"services" | "sale" | "top">("services")
-  const listed = forSale(minds).length
+  const listed = forSale(colony).length
 
   return (
     <section id="market" aria-labelledby="market-title" className="gutter scroll-mt-28 border-t border-white/10 bg-[#1a0e07] py-16 text-white md:py-24 lg:scroll-mt-16">
@@ -189,14 +205,14 @@ export function Market({ onOpen }: Props) {
           </h2>
           <p className="max-w-md text-base text-white/65">Every service on offer and every gnome for sale. A sold gnome keeps its record, rating and food.</p>
         </div>
-        <div role="group" aria-label="Market view" className="mt-8 flex gap-1.5">
+        <div role="group" aria-label="Market view" className="mt-8 flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
           <Pill active={tab === "services"} onClick={() => setTab("services")}>Services</Pill>
           <Pill active={tab === "sale"} onClick={() => setTab("sale")}>For sale{listed ? ` · ${listed}` : ""}</Pill>
           <Pill active={tab === "top"} onClick={() => setTab("top")}>Top gnomes</Pill>
         </div>
-        {tab === "services" && <Services minds={minds} onOpen={onOpen} />}
+        {tab === "services" && <Services minds={minds} loaded={loaded} onOpen={onOpen} />}
         {tab === "sale" && <ForSale minds={minds} onOpen={onOpen} />}
-        {tab === "top" && <Leaderboard minds={minds} onOpen={onOpen} />}
+        {tab === "top" && <Leaderboard onOpen={onOpen} />}
       </div>
     </section>
   )

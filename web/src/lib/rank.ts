@@ -13,16 +13,11 @@ export function leaderboard<T extends MindSummary>(colony: readonly T[]): T[] {
   return colony.filter((m) => !m.ghost).sort((a, b) => b.delivered - a.delivered || avg(b) - avg(a) || a.refunded - b.refunded || a.id - b.id)
 }
 
-function leader(colony: readonly MindSummary[], value: (m: MindSummary) => number): MindSummary | null {
-  const best = colony.reduce<MindSummary | null>((top, m) => (value(m) > (top ? value(top) : 0) ? m : top), null)
-  return best && value(best) > 0 ? best : null
-}
-
 export function badgesFor(colony: readonly MindSummary[]): Map<number, Badge[]> {
-  const live = colony.filter((m) => !m.ghost)
   const out = new Map<number, Badge[]>()
-  const add = (m: MindSummary | null, b: Badge) => m && out.set(m.id, [...(out.get(m.id) ?? []), b])
-  add(leader(live, (m) => m.delivered), "Most hired")
-  add(leader(live, avg), "Best rated")
+  const add = (m: MindSummary | undefined, b: Badge) => m && out.set(m.id, [...(out.get(m.id) ?? []), b])
+  const ranked = leaderboard(colony)
+  add(ranked.find((m) => m.delivered > 0 && m === ranked[0]), "Most hired")
+  add([...ranked].filter((m) => m.ratings > 0).sort((a, b) => avg(b) - avg(a) || b.ratings - a.ratings)[0], "Best rated")
   return out
 }

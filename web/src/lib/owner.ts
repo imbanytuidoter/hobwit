@@ -8,7 +8,7 @@ export type CornerTotals = {
   needCare: number
 }
 
-const CARE: readonly MoodName[] = ["hungry", "starving", "asleep", "ghost"]
+const CARE: readonly MoodName[] = ["hungry", "starving", "asleep"]
 
 export function needsCare(mood: MoodName): boolean {
   return CARE.includes(mood)

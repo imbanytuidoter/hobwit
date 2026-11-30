@@ -36,7 +36,10 @@ function useOwned(account: string) {
     }
   }, [key, version])
 
-  return { minds: key ? minds : [], jobs: key ? jobs : [] }
+  return {
+    minds: key ? minds.filter((m) => m.owner === account) : [],
+    jobs: key ? jobs.filter((j) => ids.includes(j.mind)) : [],
+  }
 }
 
 function Totals({ minds, onClaimed }: { minds: MindFull[]; onClaimed: () => Promise<void> }) {
@@ -47,13 +50,13 @@ function Totals({ minds, onClaimed }: { minds: MindFull[]; onClaimed: () => Prom
   async function claimAll(me: string) {
     setBusy(true)
     try {
-      for (const m of earning) await tx.claim(me, m.id)
+      await tx.claimAll(me, earning.map((m) => m.id))
       toast.success(`${gnot(t.unclaimed)} GNOT sent to your wallet`)
-      await onClaimed()
     } catch (e) {
       toast.error(errText(e))
     } finally {
       setBusy(false)
+      await onClaimed()
     }
   }
 
@@ -80,9 +83,9 @@ function Totals({ minds, onClaimed }: { minds: MindFull[]; onClaimed: () => Prom
           ["rating", t.rating === null ? "–" : `${t.rating.toFixed(1)}★`],
           ["need food", t.needCare],
         ].map(([label, value]) => (
-          <div key={label} className="rounded-xl bg-secondary px-1 py-2">
-            <dd className="font-mono text-base font-semibold">{value}</dd>
+          <div key={label} className="flex flex-col-reverse rounded-xl bg-secondary px-1 py-2">
             <dt className="text-[11px] text-muted-foreground">{label}</dt>
+            <dd className="font-mono text-base font-semibold">{value}</dd>
           </div>
         ))}
       </dl>

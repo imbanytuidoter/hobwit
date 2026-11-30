@@ -37,6 +37,9 @@ func gnot(ugnot int64) string { return fmt.Sprintf("%.2f GNOT", float64(ugnot)/1
 func oldestWait(s Snapshot) int64 {
 	var oldest int64
 	for _, d := range s.OpenDeadlines {
+		if s.Height > d {
+			continue
+		}
 		if wait := s.Height - (d - s.JobBlocks); wait > oldest {
 			oldest = wait
 		}

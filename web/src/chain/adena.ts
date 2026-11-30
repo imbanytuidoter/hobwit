@@ -80,21 +80,29 @@ function txError(r: TxResult | undefined): string | null {
   return m ? m[1].replace(/^\s*(unexpected panic:|panic:)\s*/i, "").slice(0, 240) : "The transaction failed"
 }
 
-export async function call(caller: string, func: string, args: (string | number | boolean)[], o: CallOptions = {}): Promise<TxResult> {
+type Call = { func: string; args: (string | number | boolean)[]; send?: number }
+
+async function submit(caller: string, calls: Call[], gasWanted: number): Promise<TxResult> {
   const a = window.adena
   if (!a) throw new Error("Adena is not installed")
   await ensureNetwork(a)
-  const gasWanted = o.gas ?? 30_000_000
   const r = await a.DoContract({
-    messages: [{ type: "/vm.m_call", value: { caller, send: o.send ? `${o.send}ugnot` : "", pkg_path: REALM, func, args: args.map(String) } }],
+    messages: calls.map((c) => ({ type: "/vm.m_call", value: { caller, send: c.send ? `${c.send}ugnot` : "", pkg_path: REALM, func: c.func, args: c.args.map(String) } })),
     gasFee: Math.ceil((gasWanted * GAS_PRICE_PER_1000) / 1000),
     gasWanted,
   })
-  if (r.status !== "success") throw new Error(txError(r.data) ?? (r.message || `${func} was rejected`))
+  const name = calls.map((c) => c.func).join(", ")
+  if (r.status !== "success") throw new Error(txError(r.data) ?? (r.message || `${name} was rejected`))
   const err = txError(r.data)
   if (err) throw new Error(err)
   return r.data
 }
+
+export function call(caller: string, func: string, args: (string | number | boolean)[], o: CallOptions = {}): Promise<TxResult> {
+  return submit(caller, [{ func, args, send: o.send }], o.gas ?? 30_000_000)
+}
+
+const CLAIM_GAS = 15_000_000
 
 export const tx = {
   hatch: (me: string, name: string, l: { tone: number; eyes: number; hat: number; outfit: number }, price: number) =>
@@ -110,6 +118,7 @@ export const tx = {
   list: (me: string, id: number, price: number) => call(me, "List", [id, price]),
   buy: (me: string, id: number, price: number) => call(me, "Buy", [id], { send: price }),
   claim: (me: string, id: number) => call(me, "ClaimEarnings", [id]),
+  claimAll: (me: string, ids: number[]) => submit(me, ids.map((id) => ({ func: "ClaimEarnings", args: [id] })), Math.min(CLAIM_GAS * ids.length, 100_000_000)),
   withdraw: (me: string) => call(me, "Withdraw", []),
   setLook: (me: string, id: number, l: { tone: number; eyes: number; hat: number; outfit: number }) => call(me, "SetLook", [id, l.tone, l.eyes, l.hat, l.outfit]),
 }

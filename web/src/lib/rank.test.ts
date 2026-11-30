@@ -36,6 +36,12 @@ describe("badgesFor", () => {
     expect(b.get(1)).toBeUndefined()
   })
 
+  test("breaks ties the way the leaderboard does", () => {
+    const tied = [mind({ id: 1, delivered: 4, ratingSum: 3, ratings: 1 }), mind({ id: 2, delivered: 4, ratingSum: 5, ratings: 1 }), mind({ id: 3, delivered: 1, ratingSum: 10, ratings: 2 })]
+    expect(badgesFor(tied).get(2)).toEqual(["Most hired"])
+    expect(badgesFor(tied).get(3)).toEqual(["Best rated"])
+  })
+
   test("gives nothing when nobody has worked yet", () => {
     expect(badgesFor([mind({ id: 1 }), mind({ id: 2 })]).size).toBe(0)
   })

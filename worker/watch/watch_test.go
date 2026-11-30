@@ -47,7 +47,7 @@ func TestCheckFlagsEachProblem(t *testing.T) {
 		edit func(*Snapshot)
 		want string
 	}{
-		{"a job waits longer than the stuck window", func(s *Snapshot) { s.OpenDeadlines = []int64{10_590, 9_500} }, "HobwitWorkerStuck"},
+		{"a job waits longer than the stuck window", func(s *Snapshot) { s.OpenDeadlines = []int64{10_590, 10_500} }, "HobwitWorkerStuck"},
 		{"worker low on gas", func(s *Snapshot) { s.WorkerBalance = 1_000_000 }, "HobwitWorkerLowBalance"},
 		{"free-try wallet low", func(s *Snapshot) { s.TavernBalance = 2_000_000 }, "HobwitTavernLowBalance"},
 		{"receipt key expires within a week", func(s *Snapshot) { s.KeyExpires = now.Add(3 * 24 * time.Hour) }, "HobwitReceiptKeyExpiring"},
@@ -59,6 +59,14 @@ func TestCheckFlagsEachProblem(t *testing.T) {
 		if got := names(Check(s, limits())); got != c.want {
 			t.Errorf("%s: got %q want %q", c.name, got, c.want)
 		}
+	}
+}
+
+func TestCheckIgnoresJobsPastTheirDeadline(t *testing.T) {
+	s := healthy()
+	s.OpenDeadlines = []int64{9_000}
+	if a := Check(s, limits()); len(a) != 0 {
+		t.Fatalf("a job past its deadline only waits for a refund, got %s", names(a))
 	}
 }
 

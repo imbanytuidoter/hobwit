@@ -32,7 +32,7 @@ export function WorkerStatus({ className }: { className?: string }) {
   const h = workerHealth(recent, economy.height, economy.jobBlocks)
   const when = lastAt ? ago(Math.max(0, economy.now * 1000 - lastAt)) : null
   return (
-    <p role="status" className={cn("inline-flex items-center gap-2 rounded-full border border-white/15 px-3 py-1.5 font-mono text-xs text-white/80", className)}>
+    <p className={cn("inline-flex items-center gap-2 rounded-2xl border border-white/15 px-3 py-1.5 font-mono text-xs text-white/80", className)}>
       <span className={cn("size-2 shrink-0 rounded-full", h.state === "behind" ? "bg-amber-300" : "bg-lime", h.state === "working" && "animate-pulse")} aria-hidden />
       {text(h, when)}
     </p>

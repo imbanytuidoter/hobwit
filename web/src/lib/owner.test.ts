@@ -24,9 +24,9 @@ describe("cornerTotals", () => {
 })
 
 describe("needsCare", () => {
-  test("flags hungry, starving, asleep and ghost", () => {
-    expect(["hungry", "starving", "asleep", "ghost"].every((m) => needsCare(m as MindFull["mood"]))).toBe(true)
-    expect(needsCare("full") || needsCare("content")).toBe(false)
+  test("flags hungry, starving and asleep, but not a ghost, which cannot eat", () => {
+    expect(["hungry", "starving", "asleep"].every((m) => needsCare(m as MindFull["mood"]))).toBe(true)
+    expect(needsCare("full") || needsCare("content") || needsCare("ghost")).toBe(false)
   })
 })
 

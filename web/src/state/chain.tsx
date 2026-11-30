@@ -72,7 +72,14 @@ export function ChainProvider({ children }: { children: ReactNode }) {
     const t = setInterval(() => {
       if (!document.hidden) refresh()
     }, POLL_MS)
-    return () => clearInterval(t)
+    const onVisible = () => {
+      if (!document.hidden) refresh()
+    }
+    document.addEventListener("visibilitychange", onVisible)
+    return () => {
+      clearInterval(t)
+      document.removeEventListener("visibilitychange", onVisible)
+    }
   }, [refresh])
 
   useEffect(() => {
