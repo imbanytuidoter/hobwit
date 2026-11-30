@@ -161,7 +161,7 @@ function Roster({ minds, current, onSelect }: { minds: MindSummary[]; current?: 
                 <span className="poster block truncate text-xl">{m.name}</span>
                 <span className="block font-mono text-[11px] text-white/55">{m.forSale ? `for sale · ${gnot(m.forSale)}` : `${m.delivered} ${m.delivered === 1 ? "job" : "jobs"}`}</span>
                 {badges.get(m.id)?.map((b) => (
-                  <span key={b} className="mt-0.5 mr-1 inline-flex items-center gap-1 rounded-full bg-lime/15 px-1.5 py-px text-[10px] font-semibold text-lime">
+                  <span key={b} className="mt-0.5 mr-1 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-lime/15 px-1.5 py-px text-[10px] font-semibold text-lime">
                     <Trophy className="size-2.5" aria-hidden />
                     {b}
                   </span>
