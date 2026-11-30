@@ -3,7 +3,7 @@ import { createCoinKit } from "./coin"
 import { gsap } from "gsap"
 import { HM, type Mind3D } from "./mind3d"
 import { buildScene } from "./scenes"
-import { hobwitFigure } from "./felt"
+import { hobwitFigure } from "./cozy"
 import { look3d, mood3d } from "./shelf"
 import type { Look, MoodName } from "@/chain/types"
 

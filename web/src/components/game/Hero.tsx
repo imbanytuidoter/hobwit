@@ -2,12 +2,12 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { ArrowRight, Coins, Cookie, MessageCircle, MousePointerClick, ShieldCheck, ShoppingBag, Sparkles } from "lucide-react"
 import { toast } from "sonner"
 import { createShelf, type Shelf } from "@/three/shelf"
-import { hobwitFigure } from "@/three/felt"
+import { hobwitFigure } from "@/three/cozy"
 import { useChain } from "@/state/chain"
 import { fx } from "@/state/fx"
 import { gnot, rating, shortAddr } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import { Avatar, FoodBar, MoodChip, Stat, useFelt, useReducedMotion } from "./bits"
+import { Avatar, FoodBar, MoodChip, Stat, useGnomeModel, useReducedMotion } from "./bits"
 import type { MindSummary } from "@/chain/types"
 
 export type SheetTab = "hire" | "care" | "market" | "owner"
@@ -26,7 +26,7 @@ export function Hero({ selected, onSelect, onOpen }: Props) {
   const shelf = useRef<Shelf | null>(null)
   const [webgl, setWebgl] = useState(true)
   const reduced = useReducedMotion()
-  const felt = useFelt()
+  const felt = useGnomeModel()
   const seen = useRef<Set<number> | null>(null)
   const selRef = useRef<number | null>(selected)
   selRef.current = selected

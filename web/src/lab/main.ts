@@ -1,7 +1,7 @@
 import "../index.css"
 import { createShelf, createPreview, type Figure } from "@/three/shelf"
 import { createGnome, type GnomeStyle } from "@/three/gnome"
-import { hobwitFigure, loadFelt } from "@/three/felt"
+import { hobwitFigure, loadCozy } from "@/three/cozy"
 import type { SceneKind } from "@/three/scenes"
 import { LOOK_NAMES, TONES } from "@/game/look"
 import type { Look, MoodName } from "@/chain/types"
@@ -104,4 +104,4 @@ for (const [key, label, names] of fields) {
   controls.appendChild(b)
 }
 
-loadFelt().catch(() => undefined).finally(mount)
+loadCozy().catch(() => undefined).finally(mount)

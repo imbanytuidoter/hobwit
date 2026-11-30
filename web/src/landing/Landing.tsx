@@ -4,11 +4,11 @@ import { ScrollTrigger } from "gsap/ScrollTrigger"
 import { ArrowRight, ArrowUpRight, Coins, Cookie, Crown, FileSignature, Handshake, ShieldCheck } from "lucide-react"
 import { createStory, BEATS } from "@/three/story"
 import { createPreview } from "@/three/shelf"
-import { hobwitFigure } from "@/three/felt"
+import { hobwitFigure } from "@/three/cozy"
 import { useChain } from "@/state/chain"
 import { realmUrl, sourceUrl, GNOWEB_URL, RECEIPT_PKG } from "@/chain/config"
 import { useDelivery } from "@/components/game/JobCard"
-import { Avatar, useFelt, useReducedMotion } from "@/components/game/bits"
+import { Avatar, useGnomeModel, useReducedMotion } from "@/components/game/bits"
 import { Seal, Stars } from "@/components/game/LiveTalk"
 import { gnot, shortAddr, shortHash } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -73,7 +73,7 @@ function Story() {
   const hero = useMemo(() => pickHero(colony), [colony])
   const heroJob = useMemo(() => recent.find((j) => j.status === "delivered" && j.mind === hero?.id) ?? recent.find((j) => j.status === "delivered"), [recent, hero])
   const buyer = recent.find((j) => j.mind === hero?.id)?.buyer
-  const felt = useFelt()
+  const felt = useGnomeModel()
 
   useEffect(() => {
     if (!host.current) return
@@ -310,7 +310,7 @@ function Proof() {
 function Finale() {
   const host = useRef<HTMLDivElement>(null)
   const reduced = useReducedMotion()
-  const felt = useFelt()
+  const felt = useGnomeModel()
   const { colony } = useChain()
   const hero = pickHero(colony)
   const look = hero?.look ?? { tone: 0, eyes: 3, hat: 2, outfit: 1 }

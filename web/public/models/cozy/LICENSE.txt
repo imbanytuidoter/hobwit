@@ -1,0 +1,2 @@
+Character parts, skeleton and animations from the Grab3D Character Mixer (https://grab3d.com/tools/character-mixer/).
+License: CC0-1.0 (public domain), as stated in its manifest.json and on the tool page.
