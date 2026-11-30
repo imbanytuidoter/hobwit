@@ -48,8 +48,11 @@ func Validate(r Request) (Order, error) {
 	if p == "" {
 		return Order{}, errors.New("ask the gnome something")
 	}
-	if !utf8.ValidString(p) || utf8.RuneCountInString(p) > MaxPrompt || len(p) > maxPromptBytes {
+	if !utf8.ValidString(p) || utf8.RuneCountInString(p) > MaxPrompt {
 		return Order{}, errors.New("keep the question under 280 characters")
+	}
+	if len(p) > maxPromptBytes {
+		return Order{}, errors.New("the question is too long for the realm: use fewer emoji or symbols")
 	}
 	for _, c := range p {
 		if c != '\n' && unicode.IsControl(c) {
