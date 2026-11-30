@@ -5,6 +5,7 @@ import { buildEyes, createGnome, type Bag, type Eyes, type GnomeOptions } from "
 import { PALETTE, TONES } from "@/game/look"
 
 const MODEL_URL = "/models/hobwit-hy.glb"
+const MASK_URL = "/models/hobwit-mask.png"
 
 const EYE_L = new THREE.Vector2(-0.0605, 0.0813)
 const EYE_R = new THREE.Vector2(0.063, 0.081)
@@ -25,7 +26,7 @@ const FLOWERS = ["#ff85b5", "#ffd84d", "#7fe0ae", "#7fb8ff", "#ffffff"]
 
 const lin = (hex: string) => new THREE.Color(hex).convertSRGBToLinear()
 
-type Asset = { geometry: THREE.BufferGeometry; map: THREE.Texture; minY: number; height: number; scale: number }
+type Asset = { geometry: THREE.BufferGeometry; map: THREE.Texture; mask: THREE.Texture; minY: number; height: number; scale: number }
 let asset: Asset | null = null
 let loading: Promise<void> | null = null
 
@@ -51,7 +52,7 @@ export function feltReady() {
 export function loadFelt(): Promise<void> {
   if (asset) return Promise.resolve()
   if (loading) return loading
-  loading = new Promise<void>((resolve, reject) => {
+  const model = new Promise<THREE.Mesh>((resolve, reject) => {
     new GLTFLoader().load(
       MODEL_URL,
       (gltf) => {
@@ -60,24 +61,28 @@ export function loadFelt(): Promise<void> {
         gltf.scene.traverse((n) => {
           if (!mesh && (n as THREE.Mesh).isMesh) mesh = n as THREE.Mesh
         })
-        if (!mesh) return reject(new Error("no mesh in model"))
-        const m = mesh as THREE.Mesh
-        const geometry = dequantize(m)
-        geometry.computeBoundingBox()
-        const box = geometry.boundingBox!
-        const map = (m.material as THREE.MeshStandardMaterial).map
-        if (!map) return reject(new Error("model texture did not load"))
-        map.anisotropy = 4
-        const ref = createGnome({ tone: "pink", eyes: 0, hat: 0, outfit: 0, mood: "happy", seed: 1, shadow: false })
-        const refHeight = new THREE.Box3().setFromObject(ref.group).getSize(new THREE.Vector3()).y
-        ref.dispose()
-        const height = box.max.y - box.min.y
-        asset = { geometry, map, minY: box.min.y, height, scale: (refHeight * 0.96) / height }
-        resolve()
+        if (!mesh) reject(new Error("no mesh in model"))
+        else resolve(mesh)
       },
       undefined,
       (e) => reject(e instanceof Error ? e : new Error(String(e))),
     )
+  })
+  const maskTex = new THREE.TextureLoader().loadAsync(MASK_URL)
+  loading = Promise.all([model, maskTex]).then(([m, mask]) => {
+    const map = (m.material as THREE.MeshStandardMaterial).map
+    if (!map) throw new Error("model texture did not load")
+    map.anisotropy = 4
+    mask.flipY = false
+    mask.needsUpdate = true
+    const geometry = dequantize(m)
+    geometry.computeBoundingBox()
+    const box = geometry.boundingBox!
+    const ref = createGnome({ tone: "pink", eyes: 0, hat: 0, outfit: 0, mood: "happy", seed: 1, shadow: false })
+    const refHeight = new THREE.Box3().setFromObject(ref.group).getSize(new THREE.Vector3()).y
+    ref.dispose()
+    const height = box.max.y - box.min.y
+    asset = { geometry, map, mask, minY: box.min.y, height, scale: (refHeight * 0.96) / height }
   })
   return loading
 }
@@ -88,6 +93,7 @@ uniform vec3 uCoat;
 uniform vec3 uBoot;
 uniform vec3 uSkin;
 uniform float uGhost;
+uniform sampler2D uMask;
 varying vec3 vObj;
 vec3 hsvOf(vec3 c) {
   vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
@@ -100,7 +106,6 @@ vec3 rgbOf(vec3 c) {
   vec3 p = abs(fract(c.xxx + vec3(1.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0);
   return c.z * mix(vec3(1.0), clamp(p - 1.0, 0.0, 1.0), c.y);
 }
-float hueGap(float a, float b) { float d = abs(a - b); return min(d, 360.0 - d); }
 vec3 retint(vec3 hsv, vec3 target, float refS, float refV) {
   vec3 t = hsvOf(target);
   return rgbOf(vec3(t.x, clamp(t.y * hsv.y / refS, 0.0, 1.0), clamp(t.z * hsv.z / refV, 0.0, 1.0)));
@@ -115,6 +120,7 @@ function feltMaterial(asset: Asset) {
     uBoot: { value: new THREE.Color() },
     uSkin: { value: SKIN_SRGB.clone() },
     uGhost: { value: 0 },
+    uMask: { value: asset.mask },
   }
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms)
@@ -127,11 +133,10 @@ function feltMaterial(asset: Asset) {
       {
         vec3 c = pow(max(diffuseColor.rgb, vec3(0.0)), vec3(1.0 / 2.2));
         vec3 hsv = hsvOf(c);
-        float h = hsv.x * 360.0;
-        float cheek = step(0.08, vObj.z) * (1.0 - smoothstep(0.075, 0.098, vObj.y));
-        float hatM = (1.0 - smoothstep(16.0, 30.0, hueGap(h, 348.0))) * smoothstep(0.22, 0.38, hsv.y) * smoothstep(-0.01, 0.03, vObj.y) * (1.0 - cheek);
-        float coatM = (1.0 - smoothstep(20.0, 34.0, hueGap(h, 64.0))) * smoothstep(0.1, 0.2, hsv.y) * (1.0 - smoothstep(0.42, 0.52, hsv.z)) * (1.0 - smoothstep(0.085, 0.115, vObj.y));
-        float bootM = (1.0 - smoothstep(14.0, 28.0, hueGap(h, 30.0))) * (1.0 - smoothstep(0.32, 0.5, hsv.z)) * (1.0 - smoothstep(-0.37, -0.33, vObj.y));
+        vec3 mk = texture2D(uMask, vUv).rgb;
+        float hatM = mk.r;
+        float coatM = mk.g;
+        float bootM = mk.b;
         c = mix(c, retint(hsv, uHat, 0.61, 0.76), hatM);
         c = mix(c, retint(hsv, uCoat, 0.36, 0.3), coatM);
         c = mix(c, retint(hsv, uBoot, 0.69, 0.137), bootM);
@@ -144,7 +149,7 @@ function feltMaterial(asset: Asset) {
       }`,
     )
   }
-  mat.customProgramCacheKey = () => "hobwit-felt-v1"
+  mat.customProgramCacheKey = () => "hobwit-felt-v2"
   return { mat, uniforms }
 }
 

@@ -118,6 +118,7 @@ function Story() {
         <div ref={host} className="absolute inset-0" role="img" aria-label="A tavern shelf of gnomes" />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#120a06]/90 via-[#120a06]/45 to-transparent md:via-[#120a06]/20" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#120a06] to-transparent" />
+        <div className={cn("pointer-events-none absolute inset-x-0 top-0 h-[58%] bg-gradient-to-b from-[#120a06]/90 via-[#120a06]/70 to-transparent transition-opacity duration-500 md:hidden", heroVisible ? "opacity-100" : "opacity-0")} />
 
         <div className={cn("gutter absolute inset-x-0 top-24 mx-auto max-w-[1400px] transition-all duration-500 md:top-32", heroVisible ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-6 opacity-0")}>
           <h1 className="poster text-[clamp(64px,10vw,150px)] text-white">

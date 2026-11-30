@@ -94,6 +94,7 @@ export function createStory(host: HTMLElement, reducedMotion: boolean) {
   let units: Unit[] = []
   let hero: Unit | null = null
   let tall = false
+  let heroLift = 1.7
   let progress = 0
   let pointerX = 0
 
@@ -168,7 +169,7 @@ export function createStory(host: HTMLElement, reducedMotion: boolean) {
       camLook.x *= 0.12
       camPos.x *= 0.3
       const k = Math.min(1, p / 0.14)
-      const lift = 1.25 * (1 - k) - 1.15 * k
+      const lift = heroLift * (1 - k) - 1.15 * k
       camLook.y += lift
       camPos.y += lift
       const away = camPos.clone().sub(camLook)
@@ -187,6 +188,7 @@ export function createStory(host: HTMLElement, reducedMotion: boolean) {
 
   s.onResize((w, h) => {
     tall = w / h < 1.05
+    heroLift = h < 760 ? 2.5 : 1.7
     applyCamera()
   })
 
