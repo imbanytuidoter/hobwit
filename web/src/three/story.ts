@@ -3,7 +3,7 @@ import { createCoinKit } from "./coin"
 import { gsap } from "gsap"
 import { HM, type Mind3D } from "./mind3d"
 import { buildScene } from "./scenes"
-import { hobwitFigure } from "./cozy"
+import { createGnome } from "./gnome"
 import { look3d, mood3d } from "./shelf"
 import type { Look, MoodName } from "@/chain/types"
 
@@ -374,7 +374,7 @@ export function createStory(host: HTMLElement, reducedMotion: boolean) {
       const ordered = heroGnome ? [...others.slice(0, mid), heroGnome, ...others.slice(mid)] : []
       units = ordered.map((gn, i) => {
         const group = new THREE.Group()
-        const mind = hobwitFigure({ ...look3d(gn.look), mood: mood3d(gn.mood), seed: gn.id })
+        const mind = createGnome({ ...look3d(gn.look), mood: mood3d(gn.mood), seed: gn.id, style: "vinyl" })
         group.position.set((i - (ordered.length - 1) / 2) * 2.3, 0, 0)
         group.add(mind.group)
         group.add(kit.pedestal(i, gn === heroGnome ? "" : gn.name))

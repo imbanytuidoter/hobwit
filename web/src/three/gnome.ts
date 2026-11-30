@@ -118,7 +118,7 @@ function onHead(theta: number, phi: number, lift = 0) {
   return new THREE.Vector3(Math.sin(phi) * Math.cos(theta) * r, Math.sin(theta) * r, Math.cos(phi) * Math.cos(theta) * r)
 }
 
-export type Bag = { mats: THREE.Material[]; geos: THREE.BufferGeometry[]; texs: THREE.Texture[] }
+type Bag = { mats: THREE.Material[]; geos: THREE.BufferGeometry[]; texs: THREE.Texture[] }
 
 function bagged(bag: Bag) {
   return {
@@ -137,9 +137,9 @@ function bagged(bag: Bag) {
   }
 }
 
-export type Eyes = { group: THREE.Group; lids: THREE.Object3D[] }
+type Eyes = { group: THREE.Group; lids: THREE.Object3D[] }
 
-export function buildEyes(n: number, mood: MoodName, bag: Bag, style: GnomeStyle): Eyes {
+function buildEyes(n: number, mood: MoodName, bag: Bag, style: GnomeStyle): Eyes {
   const T = bagged(bag)
   const group = new THREE.Group()
   const lids: THREE.Object3D[] = []

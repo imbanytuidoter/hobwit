@@ -7,12 +7,12 @@ import { tx } from "@/chain/adena"
 import { realmUrl, sourceUrl, GNOWEB_URL, RECEIPT_PKG } from "@/chain/config"
 import type { Look } from "@/chain/types"
 import { createPreview } from "@/three/shelf"
-import { hobwitFigure } from "@/three/cozy"
+import { gnomeFigure } from "@/three/gnome"
 import { GNOME_HATS, GNOME_OUTFITS } from "@/game/gnomeNames"
 import { LOOK_NAMES, TONE_TILE, TONES } from "@/game/look"
 import { errText, gnot, shortHash } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import { ExtLink, useGnomeModel, useReducedMotion } from "./bits"
+import { ExtLink, useReducedMotion } from "./bits"
 import { useDelivery } from "./JobCard"
 import { LiveTalk } from "./LiveTalk"
 
@@ -53,21 +53,19 @@ export function Hatch({ onHatched }: { onHatched: (id: number) => void }) {
   const host = useRef<HTMLDivElement>(null)
   const preview = useRef<ReturnType<typeof createPreview>>(null)
   const reduced = useReducedMotion()
-  const felt = useGnomeModel()
   const [look, setLook] = useState<Look>(DEFAULT_LOOK)
   const [name, setName] = useState("")
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    if (!host.current || !felt) return
-    const p = createPreview(host.current, look, reduced, hobwitFigure)
+    if (!host.current) return
+    const p = createPreview(host.current, DEFAULT_LOOK, reduced, gnomeFigure)
     preview.current = p
     return () => {
       p?.dispose()
       preview.current = null
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reduced, felt])
+  }, [reduced])
 
   const update = (l: Look) => {
     setLook(l)

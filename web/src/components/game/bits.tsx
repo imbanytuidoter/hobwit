@@ -3,7 +3,6 @@ import { ExternalLink, ShieldCheck } from "lucide-react"
 import GnomeAvatar from "./GnomeAvatar"
 import type { Look, MoodName } from "@/chain/types"
 import { cn } from "@/lib/utils"
-import { cozyReady, loadCozy } from "@/three/cozy"
 import { moodLabel } from "@/lib/format"
 
 const MOOD_2D: Record<MoodName, "happy" | "flat" | "sad" | "asleep" | "ghost"> = {
@@ -101,21 +100,4 @@ export function useMedia(query: string): boolean {
     return () => m.removeEventListener("change", f)
   }, [query])
   return r
-}
-
-export function useGnomeModel(): boolean {
-  const [ready, setReady] = useState(cozyReady)
-  useEffect(() => {
-    if (ready) return
-    let live = true
-    loadCozy()
-      .catch(() => undefined)
-      .finally(() => {
-        if (live) setReady(true)
-      })
-    return () => {
-      live = false
-    }
-  }, [ready])
-  return ready
 }

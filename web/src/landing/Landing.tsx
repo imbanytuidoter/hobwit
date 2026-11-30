@@ -4,11 +4,11 @@ import { ScrollTrigger } from "gsap/ScrollTrigger"
 import { ArrowRight, ArrowUpRight, Coins, Cookie, Crown, FileSignature, Handshake, ShieldCheck } from "lucide-react"
 import { createStory, BEATS } from "@/three/story"
 import { createPreview } from "@/three/shelf"
-import { hobwitFigure } from "@/three/cozy"
+import { gnomeFigure } from "@/three/gnome"
 import { useChain } from "@/state/chain"
 import { realmUrl, sourceUrl, GNOWEB_URL, RECEIPT_PKG } from "@/chain/config"
 import { useDelivery } from "@/components/game/JobCard"
-import { Avatar, useGnomeModel, useReducedMotion } from "@/components/game/bits"
+import { Avatar, useReducedMotion } from "@/components/game/bits"
 import { Seal, Stars } from "@/components/game/LiveTalk"
 import { gnot, shortAddr, shortHash } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -73,7 +73,6 @@ function Story() {
   const hero = useMemo(() => pickHero(colony), [colony])
   const heroJob = useMemo(() => recent.find((j) => j.status === "delivered" && j.mind === hero?.id) ?? recent.find((j) => j.status === "delivered"), [recent, hero])
   const buyer = recent.find((j) => j.mind === hero?.id)?.buyer
-  const felt = useGnomeModel()
 
   useEffect(() => {
     if (!host.current) return
@@ -103,13 +102,13 @@ function Story() {
 
   const key = colony.map((m) => `${m.id}:${m.mood}`).join(",")
   useEffect(() => {
-    if (!story.current || !hero || !felt) return
+    if (!story.current || !hero) return
     story.current.setGnomes(
       colony.filter((m) => !m.ghost).map((m) => ({ id: m.id, name: m.name, look: m.look, mood: m.mood })),
       hero.id,
       [shortAddr(hero.owner), buyer ? shortAddr(buyer) : "g1…new"],
     )
-  }, [key, hero, buyer, colony, felt])
+  }, [key, hero, buyer, colony])
 
   const heroVisible = p < 0.08
   return (
@@ -310,17 +309,16 @@ function Proof() {
 function Finale() {
   const host = useRef<HTMLDivElement>(null)
   const reduced = useReducedMotion()
-  const felt = useGnomeModel()
   const { colony } = useChain()
   const hero = pickHero(colony)
   const look = hero?.look ?? { tone: 0, eyes: 3, hat: 2, outfit: 1 }
   const lookKey = `${look.tone}.${look.eyes}.${look.hat}.${look.outfit}`
   useEffect(() => {
-    if (!host.current || !felt) return
-    const p = createPreview(host.current, look, reduced, hobwitFigure)
+    if (!host.current) return
+    const p = createPreview(host.current, look, reduced, gnomeFigure)
     return () => p?.dispose()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reduced, lookKey, felt])
+  }, [reduced, lookKey])
   return (
     <section aria-labelledby="finale-title" className="relative overflow-hidden bg-[#1c0f08] py-20 md:py-28">
       <div className="gutter mx-auto grid max-w-[1400px] items-center gap-6 md:grid-cols-[1fr_420px]">

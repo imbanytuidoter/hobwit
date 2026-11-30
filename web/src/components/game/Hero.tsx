@@ -2,12 +2,12 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { ArrowRight, Coins, Cookie, MessageCircle, MousePointerClick, ShieldCheck, ShoppingBag, Sparkles } from "lucide-react"
 import { toast } from "sonner"
 import { createShelf, type Shelf } from "@/three/shelf"
-import { hobwitFigure } from "@/three/cozy"
+import { gnomeFigure } from "@/three/gnome"
 import { useChain } from "@/state/chain"
 import { fx } from "@/state/fx"
 import { gnot, rating, shortAddr } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import { Avatar, FoodBar, MoodChip, Stat, useGnomeModel, useReducedMotion } from "./bits"
+import { Avatar, FoodBar, MoodChip, Stat, useReducedMotion } from "./bits"
 import type { MindSummary } from "@/chain/types"
 
 export type SheetTab = "hire" | "care" | "market" | "owner"
@@ -26,7 +26,6 @@ export function Hero({ selected, onSelect, onOpen }: Props) {
   const shelf = useRef<Shelf | null>(null)
   const [webgl, setWebgl] = useState(true)
   const reduced = useReducedMotion()
-  const felt = useGnomeModel()
   const seen = useRef<Set<number> | null>(null)
   const selRef = useRef<number | null>(selected)
   selRef.current = selected
@@ -35,8 +34,8 @@ export function Hero({ selected, onSelect, onOpen }: Props) {
   const current: MindSummary | undefined = living.find((m) => m.id === selected) ?? living[0]
 
   useEffect(() => {
-    if (!host.current || !felt) return
-    const s = createShelf(host.current, reduced, hobwitFigure, "tavern")
+    if (!host.current) return
+    const s = createShelf(host.current, reduced, gnomeFigure, "tavern")
     if (!s) {
       setWebgl(false)
       return
@@ -54,12 +53,12 @@ export function Hero({ selected, onSelect, onOpen }: Props) {
       s.dispose()
       shelf.current = null
     }
-  }, [reduced, onSelect, felt])
+  }, [reduced, onSelect])
 
   useEffect(() => {
     shelf.current?.setMinds(living.map((m) => ({ id: m.id, name: m.name, look: m.look, mood: m.mood, forSale: m.forSale > 0 })))
     if (living.length && (selRef.current === null || !living.some((m) => m.id === selRef.current))) onSelect(living[0].id)
-  }, [living, onSelect, felt])
+  }, [living, onSelect])
 
   useEffect(() => {
     if (current) shelf.current?.select(current.id)
